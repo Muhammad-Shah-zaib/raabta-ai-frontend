@@ -1,6 +1,5 @@
-import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { createLogger } from '@/core/utils/logger'
-import { BODY_POINT_COUNT, FACE_MESH_POINTS, HOLISTIC_MODEL_URL, MEDIAPIPE_WASM_URL } from '../constants/translation'
+import { HOLISTIC_MODEL_URL } from '../constants/translation'
 
 const log = createLogger('mediapipe')
 
@@ -18,54 +17,46 @@ export interface HolisticPose {
 }
 
 export interface PoseDetector {
-  /** The landmarks in the frame (all null when nobody is in it). Timestamps must increase. */
-  detect(image: HTMLCanvasElement, timestamp: number): HolisticPose
+  /**
+   * The landmarks in the frame (all null when nobody is in it). Takes ownership of `frame`.
+   * Send one frame at a time and wait for its answer; timestamps must increase.
+   */
+  detect(frame: ImageBitmap, timestamp: number): Promise<HolisticPose>
   close(): void
 }
 
-// Four decimals is a tenth of a pixel on a 1280 px frame and keeps each message small.
-const round = (value: number) => Math.round(value * 10000) / 10000
-const xy = (points: NormalizedLandmark[] | undefined) => points?.map(({ x, y }) => [round(x), round(y)]) ?? null
+type WorkerMessage = { type: 'ready' } | { type: 'error'; message: string } | { type: 'pose'; pose: HolisticPose }
 
-export async function createPoseDetector(): Promise<PoseDetector> {
-  const loadStart = performance.now()
-  log.info('loading runtime', MEDIAPIPE_WASM_URL)
-  // Loaded on demand, so MediaPipe is only downloaded once the camera starts.
-  const { FilesetResolver, HolisticLandmarker } = await import('@mediapipe/tasks-vision')
-  const fileset = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL)
-  log.info('loading holistic model', HOLISTIC_MODEL_URL)
-  const landmarker = await HolisticLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: HOLISTIC_MODEL_URL, delegate: 'GPU' },
-    runningMode: 'VIDEO',
-  })
-  log.info(`holistic model ready in ${Math.round(performance.now() - loadStart)} ms`)
+/** Starts MediaPipe Holistic in a Web Worker (poseWorker.ts) and resolves once its model is loaded. */
+export function createPoseDetector(): Promise<PoseDetector> {
+  log.info('loading holistic model in a worker', HOLISTIC_MODEL_URL)
+  const worker = new Worker(new URL('./poseWorker.ts', import.meta.url), { type: 'module' })
+  let answer: ((pose: HolisticPose) => void) | null = null
 
-  let personInFrame = false
-
-  return {
-    detect(image, timestamp) {
-      let result: HolisticPose = { pose: null, left: null, right: null, face: null }
-      // The result is only valid inside the callback, so copy it out.
-      landmarker.detectForVideo(image, timestamp, (holistic) => {
-        const body = holistic.poseLandmarks[0]
-        const face = holistic.faceLandmarks[0]
-        result = {
-          pose: body?.slice(0, BODY_POINT_COUNT).map(({ x, y, visibility }) => [round(x), round(y), round(visibility ?? 0)]) ?? null,
-          left: xy(holistic.leftHandLandmarks[0]),
-          right: xy(holistic.rightHandLandmarks[0]),
-          face: face ? xy(FACE_MESH_POINTS.map((index) => face[index])) : null,
-        }
+  const detector: PoseDetector = {
+    detect(frame, timestamp) {
+      return new Promise((resolve) => {
+        answer = resolve
+        // Transferred, not copied: the frame moves to the worker.
+        worker.postMessage({ frame, timestamp }, [frame])
       })
-
-      if (personInFrame !== (result.pose !== null)) {
-        personInFrame = result.pose !== null
-        log.info(personInFrame ? 'person in frame' : 'no person in frame')
-      }
-      return result
     },
     close() {
       log.info('closed')
-      landmarker.close()
+      worker.terminate()
     },
   }
+
+  return new Promise((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => {
+      if (data.type === 'pose') return answer?.(data.pose)
+      if (data.type === 'ready') return resolve(detector)
+      worker.terminate()
+      reject(new Error(data.message))
+    }
+    worker.onerror = (event) => {
+      worker.terminate()
+      reject(new Error(event.message || 'the pose worker failed to start'))
+    }
+  })
 }

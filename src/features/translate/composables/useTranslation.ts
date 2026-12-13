@@ -1,12 +1,13 @@
+import { storeToRefs } from 'pinia'
 import { onBeforeUnmount, ref } from 'vue'
 import { createLogger } from '@/core/utils/logger'
-import { createPoseDetector, type PoseDetector } from '../services/poseDetector'
 import {
   connectTranslationSocket,
   type SentenceResult,
   type SignState,
   type TranslationSocket,
 } from '../services/translationSocket'
+import { usePoseModelStore } from '../stores/poseModelStore'
 import { useTranscriptStore } from '../stores/transcriptStore'
 
 const log = createLogger('translation')
@@ -14,14 +15,15 @@ const log = createLogger('translation')
 /**
  * The translation pipeline: camera frame → body, hands and face (MediaPipe Holistic) → backend socket →
  * sentence → transcript. The backend cuts the stream into sentences (hands up, then down) and sends one
- * answer per sentence. Call prepare() before opening the camera, start/stop with the camera,
- * and pass every frame to handleFrame.
+ * answer per sentence. MediaPipe itself is loaded app-wide by usePoseModelStore. Call prepare()
+ * before opening the camera, start/stop with the camera, and pass every frame to handleFrame.
  */
 export function useTranslation() {
   const store = useTranscriptStore()
-  const isConnected = ref(false)
+  const poseModel = usePoseModelStore()
   /** True while MediaPipe is loading. */
-  const isLoading = ref(false)
+  const { isLoading } = storeToRefs(poseModel)
+  const isConnected = ref(false)
   const error = ref<string | null>(null)
   /** What the backend is doing with the current sentence. */
   const signState = ref<SignState>('idle')
@@ -30,25 +32,15 @@ export function useTranslation() {
 
   let running = false
   let socket: TranslationSocket | null = null
-  let detector: PoseDetector | null = null
   // Transcript times count from the first start.
   let startedAt = 0
 
-  /** Loads MediaPipe (once). Resolves false, with `error` set, if it can't. */
+  /** Waits for MediaPipe (usually loaded already). Resolves false, with `error` set, if it can't load. */
   async function prepare(): Promise<boolean> {
-    if (detector) return true
-    isLoading.value = true
     error.value = null
-    try {
-      detector = await createPoseDetector()
-      return true
-    } catch (err) {
-      log.error('could not load MediaPipe', err)
-      error.value = 'Could not load the pose model. Check your connection and try again.'
-      return false
-    } finally {
-      isLoading.value = false
-    }
+    if (await poseModel.load()) return true
+    error.value = 'Could not load the pose model. Check your connection and try again.'
+    return false
   }
 
   async function start() {
@@ -94,17 +86,19 @@ export function useTranslation() {
     socket = null
   }
 
-  function handleFrame(frame: HTMLCanvasElement) {
+  /** Resolves once the frame's pose is sent, so the camera loop sends the next one only then. */
+  async function handleFrame(video: HTMLVideoElement) {
+    const detector = poseModel.detector
     if (!socket || !detector) return
     const now = performance.now()
+    // A bitmap moves to the worker without a copy through main memory, unlike a 2D canvas.
+    const pose = await detector.detect(await createImageBitmap(video), now)
     // Every frame goes out, even with nobody in it: the backend times the pauses that end a sentence.
-    socket.sendFrame(detector.detect(frame, now), now, frame.width, frame.height)
+    socket?.sendFrame(pose, now, video.videoWidth, video.videoHeight)
   }
 
-  onBeforeUnmount(() => {
-    stop()
-    detector?.close()
-  })
+  // MediaPipe stays loaded for the next visit; only the socket closes.
+  onBeforeUnmount(stop)
 
   return { isConnected, isLoading, error, signState, notice, prepare, start, stop, handleFrame }
 }
