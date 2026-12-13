@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
+    // ES module workers in dev and build alike: the pose worker loads MediaPipe's module runtime.
+    worker: { format: 'es' },
     server: { port, strictPort: true },
     preview: { port, strictPort: true },
   }

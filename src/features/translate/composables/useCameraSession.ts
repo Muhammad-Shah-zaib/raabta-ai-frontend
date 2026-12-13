@@ -2,11 +2,15 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 
 import { createLogger } from '@/core/utils/logger'
 
 export const CAPTURE_FPS = 30
+// MediaPipe shrinks every frame to 256 px for the body anyway; 360p kept the model's answer and margin
+// on our test video and is a quarter of the pixels of 720p for a slow phone to move.
+export const CAPTURE_WIDTH = 640
+export const CAPTURE_HEIGHT = 360
 
 const log = createLogger('camera')
 
-/** Called once per captured frame. The canvas is reused, so copy what you need before returning. */
-export type FrameHandler = (frame: HTMLCanvasElement, index: number) => void
+/** Called with the <video> for each frame. The next frame waits until the returned promise settles. */
+export type FrameHandler = (frame: HTMLVideoElement, index: number) => void | Promise<void>
 
 type FacingMode = 'user' | 'environment'
 
@@ -35,8 +39,8 @@ function describeError(err: unknown): string {
 }
 
 /**
- * Opens the camera (getUserMedia, capped at 30 fps) and captures frames from the
- * <video> into a canvas at CAPTURE_FPS, handing each one to `onFrame`.
+ * Opens the camera (getUserMedia, CAPTURE_WIDTH x CAPTURE_HEIGHT, capped at 30 fps) and hands the
+ * <video> to `onFrame` up to CAPTURE_FPS times a second, never while the last frame is still in work.
  */
 export function useCameraSession(video: Ref<HTMLVideoElement | null>, onFrame?: FrameHandler) {
   const stream = shallowRef<MediaStream | null>(null)
@@ -47,34 +51,33 @@ export function useCameraSession(video: Ref<HTMLVideoElement | null>, onFrame?: 
   /** Only devices with a back camera get the switch-camera button. */
   const hasBackCamera = ref(false)
   const frameCount = ref(0)
-  /** Frames actually captured over the last second. */
+  /** Frames actually handled over the last second (MediaPipe sets the pace on slow phones). */
   const fps = ref(0)
 
-  const canvas = document.createElement('canvas')
-  let ctx: CanvasRenderingContext2D | null = null
   let loopId = 0
+  let busy = false
   let lastCapture = 0
   let windowStart = 0
   let windowFrames = 0
   const interval = 1000 / CAPTURE_FPS
 
-  function capture(now: number) {
+  async function capture(now: number) {
     const el = video.value
-    if (!el || el.videoWidth === 0) return
+    if (busy || !el || el.readyState < el.HAVE_CURRENT_DATA) return
     // Small tolerance so display-refresh jitter doesn't drop us to every other frame.
     if (now - lastCapture < interval - 2) return
     lastCapture = now
 
-    if (canvas.width !== el.videoWidth || canvas.height !== el.videoHeight) {
-      canvas.width = el.videoWidth
-      canvas.height = el.videoHeight
+    busy = true
+    try {
+      await onFrame?.(el, ++frameCount.value)
+    } catch (err) {
+      log.warn('frame skipped', err)
+    } finally {
+      busy = false
     }
-    ctx ??= canvas.getContext('2d', { willReadFrequently: true })
-    if (!ctx) return
-    ctx.drawImage(el, 0, 0, canvas.width, canvas.height)
-
-    frameCount.value++
-    onFrame?.(canvas, frameCount.value)
+    // Stopped while this frame was in work.
+    if (!stream.value) return
 
     windowFrames++
     if (now - windowStart >= 1000) {
@@ -85,7 +88,7 @@ export function useCameraSession(video: Ref<HTMLVideoElement | null>, onFrame?: 
   }
 
   function tick(now: number) {
-    capture(now)
+    void capture(now)
     loopId = requestAnimationFrame(tick)
   }
 
@@ -114,8 +117,8 @@ export function useCameraSession(video: Ref<HTMLVideoElement | null>, onFrame?: 
         audio: false,
         video: {
           facingMode: facingMode.value,
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: CAPTURE_WIDTH },
+          height: { ideal: CAPTURE_HEIGHT },
           frameRate: { ideal: CAPTURE_FPS, max: CAPTURE_FPS },
         },
       })

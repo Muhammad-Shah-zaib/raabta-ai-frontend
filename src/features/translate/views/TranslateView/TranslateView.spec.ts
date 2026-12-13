@@ -1,6 +1,7 @@
 import { createPinia } from 'pinia'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { usePoseModelStore } from '../../stores/poseModelStore'
 import { useTranscriptStore } from '../../stores/transcriptStore'
 import { createPoseDetector, type PoseDetector } from '../../services/poseDetector'
 import { connectTranslationSocket, type SentenceResult } from '../../services/translationSocket'
@@ -82,6 +83,24 @@ describe('TranslateView', () => {
     expect(wrapper.text()).not.toContain('Loading the pose model…')
     expect(getUserMedia).toHaveBeenCalledOnce()
     expect(wrapper.text()).toContain('Stop')
+  })
+
+  it('shows the background MediaPipe download on arrival, before Start is pressed', async () => {
+    let ready!: (detector: PoseDetector) => void
+    vi.mocked(createPoseDetector).mockReturnValueOnce(new Promise((resolve) => (ready = resolve)))
+    const wrapper = mountView()
+    // What main.ts does once someone is logged in, on any page.
+    void usePoseModelStore().load()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain('Loading the pose model…')
+    expect(wrapper.findAll('button').find((b) => b.text() === 'Loading…')!.attributes('disabled')).toBeDefined()
+
+    ready({ detect: vi.fn(), close: vi.fn() })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Loading the pose model…')
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Start')).toBe(true)
   })
 
   it('shows an error and keeps the camera closed when MediaPipe fails to load', async () => {

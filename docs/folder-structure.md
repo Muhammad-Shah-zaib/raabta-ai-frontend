@@ -161,18 +161,22 @@ features/translate/
 │   │   ├── SigningNowCard.vue
 │   │   └── TranscriptActions.vue    #   Download .txt / Clear
 ├── composables/
-│   ├── useCameraSession.ts          # running / model-connected state (placeholder)
+│   ├── useCameraSession.ts          # getUserMedia at 640x360, hands the <video> to onFrame one frame at a time, fps
+│   ├── useTranslation.ts            # frame → pose worker → /translate/ws socket → transcript; sign state, notices
 │   ├── useCaptionSize.ts            # 22 / 28 / 36px steps
 │   └── useTranscriptExport.ts       # copy to clipboard, download .txt
-├── stores/transcriptStore.ts        # entries, current line, clear, text export
-├── constants/demoTranscript.ts      # sample data shown until the model is connected
+├── services/
+│   ├── poseDetector.ts              # createPoseDetector(): starts the worker, detect(ImageBitmap) → HolisticPose
+│   ├── poseWorker.ts                # Web Worker: MediaPipe Holistic (GPU), off the main thread
+│   └── translationSocket.ts         # the backend socket (frames out, sign state and sentences in)
+├── stores/
+│   ├── poseModelStore.ts            # MediaPipe loaded once app-wide: load() / unload(), isLoading
+│   └── transcriptStore.ts           # entries, current line, clear, text export
+├── constants/translation.ts         # MediaPipe URLs, the body and face points sent
 └── utils/formatTime.ts              # seconds → mm:ss
 ```
 
-Status: the UI is complete but runs on placeholder data. To finish the feature:
-- Put the camera `<video>` in the default slot of `CameraStage` and replace `useCameraSession` with real `getUserMedia` and model connection handling.
-- Feed real predictions into `transcriptStore` instead of `loadDemo()` (called in `TranslateView`).
-- Wire the "Switch camera" and "Full screen" buttons (`CameraControls` already emits `switchCamera` and `fullscreen`).
+MediaPipe loads in the background as soon as someone is logged in, on any page: `main.ts` watches `sessionStore.isAuthenticated` and calls `poseModelStore.load()` (and `unload()` on logout). Start on `/translate` then only waits for a load still running. Frames reach the worker as `ImageBitmap`s (moved, not copied), and the next frame is only taken once the last one has its pose, so the fps shown is what MediaPipe keeps up with. `vite.config.ts` builds workers as ES modules (`worker.format: 'es'`), which is why the worker loads MediaPipe's module runtime (`forVisionTasks(url, true)`).
 
 `LoginView` (a feature view) is rendered inside `SecondaryLayout` (core). The view only composes components and talks to the router; form state and validation live in `useLoginForm`.
 

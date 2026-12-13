@@ -2,6 +2,13 @@
 
 Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
 
+## 0.4.0 (2026-12-13)
+
+- MediaPipe runs in a Web Worker, off the main thread, so the page stays smooth while it reads poses.
+- MediaPipe loads in the background as soon as someone is logged in, on any page, so Start on Translate no longer waits for the download. Opening Translate while it still loads shows "Loading the pose model…".
+- The camera opens at 640x360 instead of 1280x720, and frames reach MediaPipe as GPU bitmaps instead of through a 2D canvas, so slow phones keep up with more frames.
+- The fps on the camera is now the frames MediaPipe actually handles each second.
+
 ## 0.3.0 (2026-12-13)
 
 - Translate uses the real PSL model: MediaPipe Holistic (body, both hands, 20 face points) replaces the upper-body pose model, sent to the backend's new socket protocol.
