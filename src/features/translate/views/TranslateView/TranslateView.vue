@@ -17,11 +17,19 @@ const video = ref<HTMLVideoElement | null>(null)
 const stage = useTemplateRef<InstanceType<typeof CameraStage>>('stage')
 
 const translation = useTranslation()
-const { isConnected, isLoading } = translation
+const { isConnected, isLoading, signState, notice } = translation
 const camera = useCameraSession(video, translation.handleFrame)
 const { stream, isRunning, facingMode, hasBackCamera, fps, switchCamera } = camera
 const captionSize = useCaptionSize()
 const error = computed(() => camera.error.value ?? translation.error.value)
+
+/** While a sentence is signed or read, say so; otherwise show why the last one was not understood. */
+const status = computed(() => {
+  if (!isRunning.value) return null
+  if (signState.value === 'signing') return { icon: 'mdi:hand-back-right-outline', text: 'Reading your signs…', options: [] }
+  if (signState.value === 'processing') return { icon: 'mdi:dots-horizontal', text: 'Translating the sentence…', options: [] }
+  return notice.value ? { icon: 'mdi:help-circle-outline', ...notice.value } : null
+})
 
 watch(isRunning, (running) => (running ? translation.start() : translation.stop()))
 
@@ -106,6 +114,17 @@ onBeforeUnmount(() => {
           {{ error }}
         </p>
 
+        <p v-if="status" role="status" data-sign-status class="flex items-center gap-2 text-small text-ink sm:text-body">
+          <Icon :icon="status.icon" width="20" height="20" class="shrink-0" />
+          <!-- Each Urdu option in its own bdi, or the browser reverses their order inside the English line. -->
+          <span>
+            {{ status.text }}
+            <template v-for="(option, index) in status.options" :key="option">
+              <bdi>{{ option }}</bdi><template v-if="index < status.options.length - 1"> / </template>
+            </template>
+          </span>
+        </p>
+
         <div class="flex flex-wrap items-center justify-between gap-4">
           <CameraControls
             :running="isRunning"
@@ -126,8 +145,8 @@ onBeforeUnmount(() => {
         </div>
 
         <p class="text-small text-ink-muted sm:text-body">
-          For best results: good light on your face, both hands in the frame, about an arm's length from the
-          camera.
+          For best results: good light on your face, step back so both hands and your waist are in the frame,
+          and lower your hands after each sentence.
         </p>
       </div>
 

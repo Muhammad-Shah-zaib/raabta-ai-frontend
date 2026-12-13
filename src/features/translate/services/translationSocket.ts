@@ -1,34 +1,60 @@
 import { openSocket } from '@/core/api/socket'
 import { TRANSLATE_SOCKET_PATH } from '../constants/translation'
-import type { PoseLandmarks } from './poseDetector'
+import type { HolisticPose } from './poseDetector'
 
-// Wire format, matching the backend's PoseFrame and SentenceOut schemas.
-interface PoseFrame {
-  landmarks: PoseLandmarks
+// Wire format, matching the backend's PoseFrame, SignControl, StateOut and SentenceOut schemas.
+interface FrameMessage extends HolisticPose {
+  type: 'frame'
+  /** Milliseconds, increasing. */
+  t: number
+  /** Frame size in pixels: the backend reshapes landscape frames to the model's portrait training videos. */
+  w: number
+  h: number
 }
-interface Sentence {
-  text: string
+
+/** idle: waiting for a sentence. signing: hands up, frames collected. processing: the model is reading it. */
+export type SignState = 'idle' | 'signing' | 'processing'
+
+export interface SentenceResult {
+  status: 'accepted' | 'rejected'
+  /** The recognised sentence (Urdu), when accepted. */
+  text: string | null
+  sentence_id: string | null
+  glosses: string[]
+  rejection_reason: string | null
+  /** Up to three sentences the model could not tell apart. */
+  possible_matches: { sentence_id: string; text: string }[]
+  /** Retry message (Urdu) for a rejection. */
+  message: string | null
 }
+
+type ServerMessage = { type: 'state'; state: SignState } | ({ type: 'sentence' } & SentenceResult)
 
 interface Handlers {
-  onSentence(text: string): void
+  onSentence(result: SentenceResult): void
+  onState(state: SignState): void
   onConnectedChange(connected: boolean): void
 }
 
 export interface TranslationSocket {
-  sendPose(landmarks: PoseLandmarks): void
+  sendFrame(pose: HolisticPose, timestamp: number, width: number, height: number): void
   close(): void
 }
 
-export async function connectTranslationSocket({ onSentence, onConnectedChange }: Handlers): Promise<TranslationSocket> {
+export async function connectTranslationSocket({ onSentence, onState, onConnectedChange }: Handlers): Promise<TranslationSocket> {
   const socket = await openSocket(TRANSLATE_SOCKET_PATH)
   socket.onopen = () => onConnectedChange(true)
   socket.onclose = () => onConnectedChange(false)
-  socket.onmessage = (event: MessageEvent<string>) => onSentence((JSON.parse(event.data) as Sentence).text)
+  socket.onmessage = (event: MessageEvent<string>) => {
+    const message = JSON.parse(event.data) as ServerMessage
+    if (message.type === 'state') onState(message.state)
+    else onSentence(message)
+  }
 
   return {
-    sendPose(landmarks) {
-      if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ landmarks } satisfies PoseFrame))
+    sendFrame(pose, timestamp, width, height) {
+      const frame: FrameMessage = { type: 'frame', t: timestamp, w: width, h: height, ...pose }
+      if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(frame))
     },
     close: () => socket.close(),
   }

@@ -14,7 +14,7 @@ defineProps<{ entries: TranscriptEntry[] }>()
       class="flex items-baseline gap-4 border-b border-outline py-4 last:border-b-0"
     >
       <time class="w-11 shrink-0 text-small text-ink-muted">{{ formatTime(entry.time) }}</time>
-      <span class="text-[18px]">{{ entry.text }}</span>
+      <span class="text-[18px]" dir="auto">{{ entry.text }}</span>
     </li>
   </ul>
 </template>

@@ -1,14 +1,20 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { createLogger } from '@/core/utils/logger'
 import { createPoseDetector, type PoseDetector } from '../services/poseDetector'
-import { connectTranslationSocket, type TranslationSocket } from '../services/translationSocket'
+import {
+  connectTranslationSocket,
+  type SentenceResult,
+  type SignState,
+  type TranslationSocket,
+} from '../services/translationSocket'
 import { useTranscriptStore } from '../stores/transcriptStore'
 
 const log = createLogger('translation')
 
 /**
- * The translation pipeline: camera frame → upper-body pose (MediaPipe) → backend socket →
- * sentence → transcript. Call prepare() before opening the camera, start/stop with the camera,
+ * The translation pipeline: camera frame → body, hands and face (MediaPipe Holistic) → backend socket →
+ * sentence → transcript. The backend cuts the stream into sentences (hands up, then down) and sends one
+ * answer per sentence. Call prepare() before opening the camera, start/stop with the camera,
  * and pass every frame to handleFrame.
  */
 export function useTranslation() {
@@ -17,6 +23,10 @@ export function useTranslation() {
   /** True while MediaPipe is loading. */
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+  /** What the backend is doing with the current sentence. */
+  const signState = ref<SignState>('idle')
+  /** Shown when the model could not read the last sentence, with the sentences it may have been. */
+  const notice = ref<{ text: string; options: string[] } | null>(null)
 
   let running = false
   let socket: TranslationSocket | null = null
@@ -47,10 +57,8 @@ export function useTranslation() {
     startedAt ||= performance.now()
     try {
       const opened = await connectTranslationSocket({
-        onSentence: (text) => {
-          log.info('sentence', text)
-          store.addSentence(text, (performance.now() - startedAt) / 1000)
-        },
+        onSentence: handleSentence,
+        onState: (state) => (signState.value = state),
         onConnectedChange: (connected) => {
           log.info(connected ? 'connected' : 'disconnected')
           isConnected.value = connected
@@ -65,16 +73,32 @@ export function useTranslation() {
     }
   }
 
+  function handleSentence(result: SentenceResult) {
+    log.info('sentence', result)
+    if (result.status === 'accepted' && result.text) {
+      notice.value = null
+      store.addSentence(result.text, (performance.now() - startedAt) / 1000)
+      return
+    }
+    const options = result.possible_matches.map((match) => match.text)
+    notice.value = options.length
+      ? { text: 'Not sure what was signed. It may be:', options }
+      : { text: 'Could not read that sentence. Please sign it again.', options: [] }
+  }
+
   function stop() {
     running = false
+    signState.value = 'idle'
+    notice.value = null
     socket?.close()
     socket = null
   }
 
   function handleFrame(frame: HTMLCanvasElement) {
     if (!socket || !detector) return
-    const pose = detector.detect(frame, performance.now())
-    if (pose) socket.sendPose(pose)
+    const now = performance.now()
+    // Every frame goes out, even with nobody in it: the backend times the pauses that end a sentence.
+    socket.sendFrame(detector.detect(frame, now), now, frame.width, frame.height)
   }
 
   onBeforeUnmount(() => {
@@ -82,5 +106,5 @@ export function useTranslation() {
     detector?.close()
   })
 
-  return { isConnected, isLoading, error, prepare, start, stop, handleFrame }
+  return { isConnected, isLoading, error, signState, notice, prepare, start, stop, handleFrame }
 }
