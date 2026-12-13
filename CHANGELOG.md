@@ -2,6 +2,12 @@
 
 Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
 
+## 0.3.0 (2026-12-13)
+
+- Translate uses the real PSL model: MediaPipe Holistic (body, both hands, 20 face points) replaces the upper-body pose model, sent to the backend's new socket protocol.
+- A status line shows when a sentence is being signed and translated, and the sentences it may have been when the model is not sure.
+- Urdu subtitles and transcript lines are shown right to left.
+
 ## 0.2.0 (2026-12-09)
 
 - Repo renamed to `raabta-ai-frontend`; the site now deploys to `/var/www/raabta-ai-frontend` and is built against `raabta-ai-app.duckdns.org`.

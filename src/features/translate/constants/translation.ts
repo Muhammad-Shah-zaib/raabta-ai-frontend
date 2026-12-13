@@ -1,9 +1,12 @@
 // MediaPipe runtime files. Keep the version equal to @mediapipe/tasks-vision in package.json.
 export const MEDIAPIPE_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
-export const POSE_MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
+// Holistic: body, both hands and face in one model, like the extraction the PSL model was trained on.
+export const HOLISTIC_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task'
 
-// Pose landmarks 0–24 are the upper body (face, shoulders, arms, hands, hips); 25–32 are the legs.
-export const UPPER_BODY_LANDMARK_COUNT = 25
+// What the model reads, so all the backend gets: body points 0 to 26 (legs below the knees dropped),
+// both hands, and these 20 face-mesh points (lips, eyes, brows). Same order as the backend.
+export const BODY_POINT_COUNT = 27
+export const FACE_MESH_POINTS = [61, 291, 0, 17, 13, 14, 33, 133, 159, 145, 263, 362, 386, 374, 70, 105, 107, 300, 334, 336]
 
 export const TRANSLATE_SOCKET_PATH = '/translate/ws'

@@ -1,52 +1,67 @@
+import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { createLogger } from '@/core/utils/logger'
-import { MEDIAPIPE_WASM_URL, POSE_MODEL_URL, UPPER_BODY_LANDMARK_COUNT } from '../constants/translation'
+import { BODY_POINT_COUNT, FACE_MESH_POINTS, HOLISTIC_MODEL_URL, MEDIAPIPE_WASM_URL } from '../constants/translation'
 
 const log = createLogger('mediapipe')
 
-/** One [x, y, z, visibility] per landmark, x and y normalised to the frame. */
-export type PoseLandmarks = number[][]
+/**
+ * One frame's landmarks, x and y normalised to the frame. A part not seen is null.
+ * `left` is the signer's own left hand.
+ */
+export interface HolisticPose {
+  /** BODY_POINT_COUNT points as [x, y, visibility]. */
+  pose: number[][] | null
+  left: number[][] | null
+  right: number[][] | null
+  /** The FACE_MESH_POINTS, in that order. */
+  face: number[][] | null
+}
 
 export interface PoseDetector {
-  /** The upper-body pose in the frame, or null when nobody is in it. Timestamps must increase. */
-  detect(image: HTMLCanvasElement, timestamp: number): PoseLandmarks | null
+  /** The landmarks in the frame (all null when nobody is in it). Timestamps must increase. */
+  detect(image: HTMLCanvasElement, timestamp: number): HolisticPose
   close(): void
 }
+
+// Four decimals is a tenth of a pixel on a 1280 px frame and keeps each message small.
+const round = (value: number) => Math.round(value * 10000) / 10000
+const xy = (points: NormalizedLandmark[] | undefined) => points?.map(({ x, y }) => [round(x), round(y)]) ?? null
 
 export async function createPoseDetector(): Promise<PoseDetector> {
   const loadStart = performance.now()
   log.info('loading runtime', MEDIAPIPE_WASM_URL)
   // Loaded on demand, so MediaPipe is only downloaded once the camera starts.
-  const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
+  const { FilesetResolver, HolisticLandmarker } = await import('@mediapipe/tasks-vision')
   const fileset = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL)
-  log.info('loading pose model', POSE_MODEL_URL)
-  const landmarker = await PoseLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'GPU' },
+  log.info('loading holistic model', HOLISTIC_MODEL_URL)
+  const landmarker = await HolisticLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: HOLISTIC_MODEL_URL, delegate: 'GPU' },
     runningMode: 'VIDEO',
-    numPoses: 1,
   })
-  log.info(`pose model ready in ${Math.round(performance.now() - loadStart)} ms`)
+  log.info(`holistic model ready in ${Math.round(performance.now() - loadStart)} ms`)
 
-  let frame = 0
   let personInFrame = false
 
   return {
     detect(image, timestamp) {
-      let pose = null as PoseLandmarks | null
+      let result: HolisticPose = { pose: null, left: null, right: null, face: null }
       // The result is only valid inside the callback, so copy it out.
-      landmarker.detectForVideo(image, timestamp, ({ landmarks }) => {
-        pose =
-          landmarks[0]?.slice(0, UPPER_BODY_LANDMARK_COUNT).map(({ x, y, z, visibility }) => [x, y, z, visibility]) ??
-          null
+      landmarker.detectForVideo(image, timestamp, (holistic) => {
+        const body = holistic.poseLandmarks[0]
+        const face = holistic.faceLandmarks[0]
+        result = {
+          pose: body?.slice(0, BODY_POINT_COUNT).map(({ x, y, visibility }) => [round(x), round(y), round(visibility ?? 0)]) ?? null,
+          left: xy(holistic.leftHandLandmarks[0]),
+          right: xy(holistic.rightHandLandmarks[0]),
+          face: face ? xy(FACE_MESH_POINTS.map((index) => face[index])) : null,
+        }
       })
 
-      frame++
-      if (personInFrame !== (pose !== null)) {
-        personInFrame = pose !== null
+      if (personInFrame !== (result.pose !== null)) {
+        personInFrame = result.pose !== null
         log.info(personInFrame ? 'person in frame' : 'no person in frame')
       }
-      // Exactly what is sent to the backend: one [x, y, z, visibility] per landmark.
-      if (pose) log.info(`frame ${frame}`, pose)
-      return pose
+      return result
     },
     close() {
       log.info('closed')

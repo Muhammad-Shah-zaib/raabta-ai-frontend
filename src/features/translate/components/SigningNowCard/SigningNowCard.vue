@@ -11,6 +11,6 @@ defineProps<{ line: CurrentLine }>()
       <span>Signing now</span>
       <time>{{ formatTime(line.time) }}</time>
     </p>
-    <p class="mt-1 text-[20px] font-medium leading-snug">{{ line.text }}</p>
+    <p class="mt-1 text-[20px] font-medium leading-snug" dir="auto">{{ line.text }}</p>
   </div>
 </template>

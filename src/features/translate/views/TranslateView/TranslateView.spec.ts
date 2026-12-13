@@ -3,7 +3,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useTranscriptStore } from '../../stores/transcriptStore'
 import { createPoseDetector, type PoseDetector } from '../../services/poseDetector'
-import { connectTranslationSocket } from '../../services/translationSocket'
+import { connectTranslationSocket, type SentenceResult } from '../../services/translationSocket'
 import TranslateView from './TranslateView.vue'
 
 vi.mock('../../services/poseDetector', () => ({
@@ -12,9 +12,20 @@ vi.mock('../../services/poseDetector', () => ({
 vi.mock('../../services/translationSocket', () => ({
   connectTranslationSocket: vi.fn(async ({ onConnectedChange }) => {
     onConnectedChange(true)
-    return { sendPose: vi.fn(), close: () => onConnectedChange(false) }
+    return { sendFrame: vi.fn(), close: () => onConnectedChange(false) }
   }),
 }))
+
+const sentence = (overrides: Partial<SentenceResult> = {}): SentenceResult => ({
+  status: 'accepted',
+  text: 'How are you?',
+  sentence_id: '18',
+  glosses: [],
+  rejection_reason: null,
+  possible_matches: [],
+  message: null,
+  ...overrides,
+})
 
 const mountView = () =>
   mount(TranslateView, { global: { stubs: { RouterLink: RouterLinkStub }, plugins: [createPinia()] } })
@@ -92,12 +103,56 @@ describe('TranslateView', () => {
     expect(wrapper.text()).toContain('Model connected')
 
     const { onSentence } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
-    onSentence('How are you?')
+    onSentence(sentence())
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[aria-live]').text()).toBe('How are you?')
 
     await wrapper.findAll('button').find((b) => b.text() === 'Stop')!.trigger('click')
     expect(wrapper.text()).toContain('Model offline')
+  })
+
+  it('shows when a sentence is being signed and read', async () => {
+    mockCamera()
+    const wrapper = mountView()
+    await startCamera(wrapper)
+    const { onState } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
+
+    onState('signing')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-sign-status]').text()).toBe('Reading your signs…')
+
+    onState('processing')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-sign-status]').text()).toBe('Translating the sentence…')
+
+    onState('idle')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+  })
+
+  it('keeps a rejected sentence out of the transcript and lists the possible matches', async () => {
+    mockCamera()
+    const wrapper = mountView()
+    await startCamera(wrapper)
+    const { onSentence } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
+
+    const matches = [{ sentence_id: '30', text: 'میں بیمار ہوں' }, { sentence_id: '18', text: 'آپ کیسے ہیں؟' }]
+    onSentence(sentence({ status: 'rejected', text: null, rejection_reason: 'insufficient_margin', possible_matches: matches }))
+    await wrapper.vm.$nextTick()
+    const notice = wrapper.find('[data-sign-status]')
+    expect(notice.text()).toContain('Not sure what was signed. It may be:')
+    expect(notice.findAll('bdi').map((option) => option.text())).toEqual(['میں بیمار ہوں', 'آپ کیسے ہیں؟'])
+    expect(useTranscriptStore().current).toBeNull()
+
+    onSentence(sentence({ status: 'rejected', text: null, rejection_reason: 'insufficient_input_quality' }))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-sign-status]').text()).toBe('Could not read that sentence. Please sign it again.')
+
+    onSentence(sentence({ text: 'میرا بھائی مجھ سے چھوٹا ہے' }))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+    expect(wrapper.find('[aria-live]').text()).toBe('میرا بھائی مجھ سے چھوٹا ہے')
+    expect(wrapper.find('[aria-live]').attributes('dir')).toBe('auto')
   })
 
   it('opens the camera on Start and releases it on Stop', async () => {
