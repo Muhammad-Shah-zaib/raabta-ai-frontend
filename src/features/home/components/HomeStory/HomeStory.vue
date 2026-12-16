@@ -69,7 +69,7 @@ onBeforeUnmount(() => observer?.disconnect())
               {{ STORY_STEPS[active].status }}
             </p>
 
-            <p class="story-caption">
+            <p class="story-caption font-urdu" dir="rtl" lang="ur">
               <template v-for="(word, index) in words" :key="index">
                 <span class="story-word" :style="{ transitionDelay: `${200 + index * 130}ms` }">{{ word }}</span>{{ ' ' }}
               </template>
@@ -233,7 +233,7 @@ onBeforeUnmount(() => observer?.disconnect())
   background-color: var(--color-live);
 }
 
-/* Subtitle: the panel rises, then the words appear one by one, like live captions. */
+/* Subtitle: the panel rises, then the Urdu words appear one by one, right to left, like live captions. */
 .story-caption {
   position: absolute;
   inset-inline: 10px;
@@ -242,10 +242,10 @@ onBeforeUnmount(() => observer?.disconnect())
   border-radius: var(--radius-caption);
   background-color: var(--color-caption-panel);
   color: var(--color-white);
-  font-size: clamp(1.05rem, 2.6svh, 1.6rem);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  /* Urdu in Nastaliq: a little larger and taller than Latin text, and no letter spacing,
+     which would pull the joined letters apart. */
+  font-size: clamp(1.1rem, 2.8svh, 1.7rem);
+  line-height: 1.9;
   text-align: center;
   opacity: 0;
   transform: translateY(24px);

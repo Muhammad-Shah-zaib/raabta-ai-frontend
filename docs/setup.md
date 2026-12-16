@@ -31,6 +31,6 @@ The app uses history-mode routing (`/translate`, `/about`, `/login`), so the ser
 { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
 ```
 
-Vercel serves real files first (`/assets/*`, `/Videos/*`, `/favicon.svg`) and only applies the rewrite to the rest, so static files are unaffected.
+Vercel serves real files first (`/assets/*`, `/Videos/*`, the icons, `site.webmanifest` and `og-image.png`) and only applies the rewrite to the rest, so static files are unaffected.
 
 Project settings: Framework preset **Vite**, build command `npm run build`, output directory `dist`, and the root directory set to this folder (`Frontend/raabta-ai-frontend`) if the repository root is higher up.

@@ -2,6 +2,27 @@
 
 Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
 
+## 0.7.0 (2026-12-17)
+
+- New logo: a raised hand inside camera corners, above a subtitle line. It is the header and footer logo and the browser
+  tab icon.
+- Icons in every size the site needs, so it never looks blurry: `favicon.svg` and `favicon.ico` (16, 32 and 48 px);
+  PNGs at 16 (drawn pixel by pixel), 32, 48, 96, 144 and 192 px for tabs, bookmarks and search engines; Apple touch
+  icons at 120, 152, 167 and 180 px; and Android icons at 192, 384 and 512 px (plain and maskable) in a new
+  `site.webmanifest`. `/favicon.ico` used to return the page itself.
+- Shared links now show a preview card (WhatsApp, Facebook, LinkedIn, X): the logo, the name, "Live subtitles for
+  Pakistani Sign Language" and an Urdu subtitle, from `og-image.png`. The page also has a description, a theme colour
+  and the site's name for Google.
+- Home, How it works: the subtitle over the signing clip is now in Urdu (کیا تم بھوکے ہو؟), right to left, like the
+  app's real subtitles.
+- Translate: the subtitle on the camera goes away as soon as the next sentence starts, and after 10 seconds with no new
+  sentence (it stays in the transcript). A rejected sentence's possible matches also clear when the next one starts,
+  and after 15 seconds if none is picked (nothing is saved for them; the sentence stays a rejection).
+- Translate: removed "Log in to save your transcripts" under the transcript; the page is for logged-in users only.
+- Translate: the camera view is now portrait (9:16), the shape of the videos the model was trained on, and the model
+  reads exactly what it shows: each frame is cut to its centred 9:16 part and scaled to 360x640 before MediaPipe. The
+  camera is asked for 720p so that part stays sharp. Full screen shows the same portrait view, centred.
+
 ## 0.6.0 (2026-12-16)
 
 - Log in and sign up use a split screen on larger screens: the form on the right, and on the left a green panel that plays

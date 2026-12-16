@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
 import { useTranscriptExport } from '../../composables/useTranscriptExport'
 import { useTranscriptStore } from '../../stores/transcriptStore'
 import SigningNowCard from '../SigningNowCard/SigningNowCard.vue'
@@ -28,9 +27,6 @@ const { copied, copyAll, download } = useTranscriptExport()
       <TranscriptList :entries="store.entries" />
       <SigningNowCard v-if="store.current" :line="store.current" />
       <TranscriptActions :disabled="!store.hasContent" @download="download" @clear="store.clear" />
-      <p class="text-small text-ink-muted">
-        <RouterLink to="/login" class="link underline">Log in</RouterLink> to save your transcripts.
-      </p>
     </div>
   </section>
 </template>

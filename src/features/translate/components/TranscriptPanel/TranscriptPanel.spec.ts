@@ -32,6 +32,8 @@ describe('TranscriptPanel', () => {
     expect(wrapper.findAll('ul li')).toHaveLength(3)
     expect(wrapper.text()).toContain('Signing now')
     expect(wrapper.text()).toContain('I am going to the hospital tomorrow.')
+    // Translate is for logged-in users only, so no log in prompt.
+    expect(wrapper.text()).not.toContain('Log in')
   })
 
   it('shows an empty state and disables actions after Clear', async () => {

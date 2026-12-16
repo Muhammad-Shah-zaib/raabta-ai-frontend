@@ -15,7 +15,7 @@ src/
 
 ### 1. `assets/`
 
-- **`public/favicon.svg`**: the "i" mark (olive tile, cream "i", pale-olive dot). Used as the tab icon and drawn again in `core/components/AppLogoMark/AppLogoMark.vue` for the header and footer logo. Change both together.
+- **`public/favicon.svg`**: the camera-frame mark (olive tile, cream camera corners around a raised hand, a pale-olive subtitle line). Used as the tab icon and drawn again in `core/components/AppLogoMark/AppLogoMark.vue` for the header and footer logo. Change both together, then export the other icons in `public/` again (see Static media below).
 - **`assets/main.css`**: the single global stylesheet. It imports Tailwind and Roboto, defines the **Oat & Olive** design tokens (`@theme`), the typography utilities (`text-page-title`, `text-lead`, ...) and the shared component classes (`btn`, `field`, `field-error`, `card`, `link`). A `.field` with `aria-invalid="true"` gets a red (`danger`) border, and `field-error` is the red message under it. All styling must come from these tokens; see `DESIGN/DESIGN.md` at the repo root.
 
 ### 2. `core/`
@@ -157,7 +157,7 @@ features/translate/
 ├── components/
 │   ├── TranslateIntro.vue           # title, subtitle, ModelStatus
 │   ├── ModelStatus.vue
-│   ├── CameraStage.vue              # dark video area (placeholder for now); default slot = camera <video>
+│   ├── CameraStage.vue              # dark portrait 9:16 video area (what the model reads); default slot = camera <video>
 │   │   ├── CameraPlaceholder.vue    #   shown until the camera is added
 │   │   ├── LiveBadge.vue            #   LIVE / PAUSED
 │   │   └── CaptionBar.vue           #   live subtitle bar
@@ -168,8 +168,8 @@ features/translate/
 │   │   ├── SigningNowCard.vue
 │   │   └── TranscriptActions.vue    #   Download .txt / Clear
 ├── composables/
-│   ├── useCameraSession.ts          # getUserMedia at 640x360, hands the <video> to onFrame one frame at a time, fps
-│   ├── useTranslation.ts            # frame → pose worker → /translate/ws socket → transcript; sign state, notices
+│   ├── useCameraSession.ts          # getUserMedia at 1280x720, hands the <video> to onFrame one frame at a time, fps
+│   ├── useTranslation.ts            # frame (centred 9:16 crop at 360x640) → pose worker → /translate/ws socket → transcript; sign state, notices
 │   ├── useCaptionSize.ts            # 22 / 28 / 36px steps
 │   └── useTranscriptExport.ts       # copy to clipboard, download .txt
 ├── services/
@@ -180,7 +180,9 @@ features/translate/
 │   ├── poseModelStore.ts            # MediaPipe loaded once app-wide: load() / unload(), isLoading
 │   └── transcriptStore.ts           # entries, current line, clear, text export
 ├── constants/translation.ts         # MediaPipe URLs, the body and face points sent
-└── utils/formatTime.ts              # seconds → mm:ss
+└── utils/
+    ├── formatTime.ts                # seconds → mm:ss
+    └── portraitCrop.ts              # the centred 9:16 part of a camera frame
 ```
 
 MediaPipe loads in the background as soon as someone is logged in, on any page: `main.ts` watches `sessionStore.isAuthenticated` and calls `poseModelStore.load()` (and `unload()` on logout). Start on `/translate` then only waits for a load still running. Frames reach the worker as `ImageBitmap`s (moved, not copied), and the next frame is only taken once the last one has its pose, so the fps shown is what MediaPipe keeps up with. `vite.config.ts` builds workers as ES modules (`worker.format: 'es'`), which is why the worker loads MediaPipe's module runtime (`forVisionTasks(url, true)`).
@@ -196,7 +198,25 @@ MediaPipe loads in the background as soon as someone is logged in, on any page: 
 
 ## Static media (`public/`)
 
-Files in `public/` are served as-is from the site root (`public/Videos/x.mp4` → `/Videos/x.mp4`). The demo clip lives in `public/Videos/`:
+Files in `public/` are served as-is from the site root (`public/Videos/x.mp4` → `/Videos/x.mp4`).
+
+Icons and link previews, all linked from `index.html`:
+
+| File | Used by |
+| --- | --- |
+| `favicon.svg` | Browser tabs in modern browsers, at any size. The source for every icon below. |
+| `favicon.ico` (16, 32 and 48 px) | Older browsers, and anything that asks for `/favicon.ico`. |
+| `favicon-16x16.png` | Tabs at 16 px. Drawn pixel by pixel (corners, a three-finger hand, the subtitle), as the full mark blurs at this size. |
+| `favicon-32x32.png` | Tabs on high-density screens. Thicker corners than the full mark. |
+| `favicon-48x48.png`, `favicon-96x96.png`, `favicon-144x144.png`, `favicon-192x192.png` | Bookmarks, shortcuts and search engines (Google wants a multiple of 48 px). |
+| `apple-touch-icon.png` (180 px), `apple-touch-icon-120x120.png`, `-152x152.png`, `-167x167.png` | iPhone and iPad home screens. Square, as iOS rounds the corners. |
+| `icon-192.png`, `icon-384.png`, `icon-512.png` | Android home screen, listed in `site.webmanifest`. |
+| `icon-maskable-192.png`, `-384.png`, `-512.png` | Android icons that the phone crops to its own shape. The mark sits inside the safe zone. |
+| `og-image.png` (1200 x 630) | The card shown when someone shares a link (WhatsApp, Facebook, LinkedIn, X). |
+
+The PNGs come from `favicon.svg` (for example `rsvg-convert -w 180 -h 180 favicon.svg -o apple-touch-icon.png`, without the tile's `rx` for the square ones), except the 16 px one. When the logo changes, export every size again. The tab title, description and link-preview tags in `index.html` are filled at build time from `APP_NAME`, `APP_TAGLINE`, `APP_DESCRIPTION` and `APP_URL` in `core/constants/app.ts`; the build fails if a `%APP_...%` placeholder has no value.
+
+The demo clip lives in `public/Videos/`:
 
 | File | Purpose |
 |---|---|

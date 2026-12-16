@@ -10,3 +10,13 @@ export const BODY_POINT_COUNT = 27
 export const FACE_MESH_POINTS = [61, 291, 0, 17, 13, 14, 33, 133, 159, 145, 263, 362, 386, 374, 70, 105, 107, 300, 334, 336]
 
 export const TRANSLATE_SOCKET_PATH = '/translate/ws'
+
+// The model was trained on portrait 9:16 videos, so MediaPipe reads only the centred 9:16 part of the
+// camera (the part the camera box shows), scaled to this size: as many pixels as the old 640x360 frames.
+export const PORTRAIT_FRAME = { width: 360, height: 640 }
+
+// The subtitle on the camera hides this long after a sentence arrives, so it doesn't sit over someone waiting.
+export const SUBTITLE_SECONDS = 10
+
+// "Not sure what was signed" and its possible matches hide this long after they show, if no new sentence comes first.
+export const NOTICE_SECONDS = 15

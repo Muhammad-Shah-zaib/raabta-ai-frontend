@@ -1,5 +1,5 @@
 import { storeToRefs } from 'pinia'
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { createLogger } from '@/core/utils/logger'
 import {
   connectTranslationSocket,
@@ -8,8 +8,10 @@ import {
   type SignState,
   type TranslationSocket,
 } from '../services/translationSocket'
+import { NOTICE_SECONDS, PORTRAIT_FRAME } from '../constants/translation'
 import { usePoseModelStore } from '../stores/poseModelStore'
 import { useTranscriptStore } from '../stores/transcriptStore'
+import { portraitCrop } from '../utils/portraitCrop'
 
 const log = createLogger('translation')
 
@@ -32,6 +34,12 @@ export function useTranslation() {
   const notice = ref<{ text: string; options: PossibleMatch[] } | null>(null)
   // The rejected sentence the options belong to, and when it arrived (its transcript time if one is chosen).
   let unsure: { requestId: string; time: number } | null = null
+  // A notice left alone hides after NOTICE_SECONDS: an unpicked possible match stays a plain rejection.
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined
+  watch(notice, (value) => {
+    clearTimeout(noticeTimer)
+    if (value) noticeTimer = setTimeout(() => (notice.value = null), NOTICE_SECONDS * 1000)
+  })
 
   let running = false
   let socket: TranslationSocket | null = null
@@ -53,7 +61,11 @@ export function useTranslation() {
     try {
       const opened = await connectTranslationSocket({
         onSentence: handleSentence,
-        onState: (state) => (signState.value = state),
+        onState: (state) => {
+          signState.value = state
+          // A new sentence has started: the last one's possible matches no longer apply.
+          if (state === 'signing') notice.value = null
+        },
         onConnectedChange: (connected) => {
           log.info(connected ? 'connected' : 'disconnected')
           isConnected.value = connected
@@ -104,10 +116,17 @@ export function useTranslation() {
     const detector = poseModel.detector
     if (!socket || !detector) return
     const now = performance.now()
-    // A bitmap moves to the worker without a copy through main memory, unlike a 2D canvas.
-    const pose = await detector.detect(await createImageBitmap(video), now)
+    // Only what the camera box shows. A bitmap moves to the worker without a copy, unlike a 2D canvas.
+    const { sx, sy, sw, sh } = portraitCrop(video.videoWidth, video.videoHeight)
+    const frame = await createImageBitmap(video, sx, sy, sw, sh, {
+      resizeWidth: PORTRAIT_FRAME.width,
+      resizeHeight: PORTRAIT_FRAME.height,
+    })
+    // Read before detect: the bitmap is empty once it moves to the worker.
+    const { width, height } = frame
+    const pose = await detector.detect(frame, now)
     // Every frame goes out, even with nobody in it: the backend times the pauses that end a sentence.
-    socket?.sendFrame(pose, now, video.videoWidth, video.videoHeight)
+    socket?.sendFrame(pose, now, width, height)
   }
 
   // MediaPipe stays loaded for the next visit; only the socket closes.
