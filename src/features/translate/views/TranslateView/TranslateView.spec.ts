@@ -5,7 +5,7 @@ import { usePoseModelStore } from '../../stores/poseModelStore'
 import { useTranscriptStore } from '../../stores/transcriptStore'
 import { createPoseDetector, type PoseDetector } from '../../services/poseDetector'
 import { connectTranslationSocket, type SentenceResult } from '../../services/translationSocket'
-import { SUBTITLE_SECONDS } from '../../constants/translation'
+import { NOTICE_SECONDS, SUBTITLE_SECONDS } from '../../constants/translation'
 import TranslateView from './TranslateView.vue'
 
 vi.mock('../../services/poseDetector', () => ({
@@ -177,6 +177,36 @@ describe('TranslateView', () => {
     onState('idle')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+  })
+
+  it('hides the possible matches after a while with no new sentence', async () => {
+    mockCamera()
+    const wrapper = mountView()
+    await startCamera(wrapper)
+    const { onSentence } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const matches = [{ sentence_id: '30', text: 'میں بیمار ہوں' }]
+      onSentence(sentence({ status: 'rejected', text: null, possible_matches: matches }))
+      await wrapper.vm.$nextTick()
+      vi.advanceTimersByTime(NOTICE_SECONDS * 1000 - 1)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[data-sign-status]').findAll('button')).toHaveLength(1)
+
+      vi.advanceTimersByTime(1)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+      expect(useTranscriptStore().current).toBeNull()
+
+      // A new notice shows for the full time again.
+      onSentence(sentence({ status: 'rejected', text: null, possible_matches: matches }))
+      await wrapper.vm.$nextTick()
+      vi.advanceTimersByTime(NOTICE_SECONDS * 1000 - 1)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[data-sign-status]').exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('hides the subtitle after a while with no new sentence, but keeps it in the transcript', async () => {

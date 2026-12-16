@@ -1,5 +1,5 @@
 import { storeToRefs } from 'pinia'
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { createLogger } from '@/core/utils/logger'
 import {
   connectTranslationSocket,
@@ -8,6 +8,7 @@ import {
   type SignState,
   type TranslationSocket,
 } from '../services/translationSocket'
+import { NOTICE_SECONDS } from '../constants/translation'
 import { usePoseModelStore } from '../stores/poseModelStore'
 import { useTranscriptStore } from '../stores/transcriptStore'
 
@@ -32,6 +33,12 @@ export function useTranslation() {
   const notice = ref<{ text: string; options: PossibleMatch[] } | null>(null)
   // The rejected sentence the options belong to, and when it arrived (its transcript time if one is chosen).
   let unsure: { requestId: string; time: number } | null = null
+  // A notice left alone hides after NOTICE_SECONDS: an unpicked possible match stays a plain rejection.
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined
+  watch(notice, (value) => {
+    clearTimeout(noticeTimer)
+    if (value) noticeTimer = setTimeout(() => (notice.value = null), NOTICE_SECONDS * 1000)
+  })
 
   let running = false
   let socket: TranslationSocket | null = null

@@ -13,3 +13,6 @@ export const TRANSLATE_SOCKET_PATH = '/translate/ws'
 
 // The subtitle on the camera hides this long after a sentence arrives, so it doesn't sit over someone waiting.
 export const SUBTITLE_SECONDS = 10
+
+// "Not sure what was signed" and its possible matches hide this long after they show, if no new sentence comes first.
+export const NOTICE_SECONDS = 15
