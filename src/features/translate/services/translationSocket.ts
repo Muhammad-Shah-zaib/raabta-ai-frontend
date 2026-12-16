@@ -7,7 +7,7 @@ interface FrameMessage extends HolisticPose {
   type: 'frame'
   /** Milliseconds, increasing. */
   t: number
-  /** Frame size in pixels: the backend reshapes landscape frames to the model's portrait training videos. */
+  /** Frame size in pixels: PORTRAIT_FRAME, already the model's 9:16 shape, so the backend leaves y as it is. */
   w: number
   h: number
 }

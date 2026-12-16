@@ -2,10 +2,10 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 
 import { createLogger } from '@/core/utils/logger'
 
 export const CAPTURE_FPS = 30
-// MediaPipe shrinks every frame to 256 px for the body anyway; 360p kept the model's answer and margin
-// on our test video and is a quarter of the pixels of 720p for a slow phone to move.
-export const CAPTURE_WIDTH = 640
-export const CAPTURE_HEIGHT = 360
+// 720p, so the centred portrait strip MediaPipe reads (405x720 on a webcam) stays sharp. Each frame is
+// scaled down to PORTRAIT_FRAME (360x640) before it moves to the worker, so the work per frame is unchanged.
+export const CAPTURE_WIDTH = 1280
+export const CAPTURE_HEIGHT = 720
 
 const log = createLogger('camera')
 

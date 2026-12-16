@@ -157,7 +157,7 @@ features/translate/
 ├── components/
 │   ├── TranslateIntro.vue           # title, subtitle, ModelStatus
 │   ├── ModelStatus.vue
-│   ├── CameraStage.vue              # dark video area (placeholder for now); default slot = camera <video>
+│   ├── CameraStage.vue              # dark portrait 9:16 video area (what the model reads); default slot = camera <video>
 │   │   ├── CameraPlaceholder.vue    #   shown until the camera is added
 │   │   ├── LiveBadge.vue            #   LIVE / PAUSED
 │   │   └── CaptionBar.vue           #   live subtitle bar
@@ -168,8 +168,8 @@ features/translate/
 │   │   ├── SigningNowCard.vue
 │   │   └── TranscriptActions.vue    #   Download .txt / Clear
 ├── composables/
-│   ├── useCameraSession.ts          # getUserMedia at 640x360, hands the <video> to onFrame one frame at a time, fps
-│   ├── useTranslation.ts            # frame → pose worker → /translate/ws socket → transcript; sign state, notices
+│   ├── useCameraSession.ts          # getUserMedia at 1280x720, hands the <video> to onFrame one frame at a time, fps
+│   ├── useTranslation.ts            # frame (centred 9:16 crop at 360x640) → pose worker → /translate/ws socket → transcript; sign state, notices
 │   ├── useCaptionSize.ts            # 22 / 28 / 36px steps
 │   └── useTranscriptExport.ts       # copy to clipboard, download .txt
 ├── services/
@@ -180,7 +180,9 @@ features/translate/
 │   ├── poseModelStore.ts            # MediaPipe loaded once app-wide: load() / unload(), isLoading
 │   └── transcriptStore.ts           # entries, current line, clear, text export
 ├── constants/translation.ts         # MediaPipe URLs, the body and face points sent
-└── utils/formatTime.ts              # seconds → mm:ss
+└── utils/
+    ├── formatTime.ts                # seconds → mm:ss
+    └── portraitCrop.ts              # the centred 9:16 part of a camera frame
 ```
 
 MediaPipe loads in the background as soon as someone is logged in, on any page: `main.ts` watches `sessionStore.isAuthenticated` and calls `poseModelStore.load()` (and `unload()` on logout). Start on `/translate` then only waits for a load still running. Frames reach the worker as `ImageBitmap`s (moved, not copied), and the next frame is only taken once the last one has its pose, so the fps shown is what MediaPipe keeps up with. `vite.config.ts` builds workers as ES modules (`worker.format: 'es'`), which is why the worker loads MediaPipe's module runtime (`forVisionTasks(url, true)`).

@@ -19,6 +19,9 @@ Raabta AI has one version for the whole app: the frontend and the backend always
   sentence (it stays in the transcript). A rejected sentence's possible matches also clear when the next one starts,
   and after 15 seconds if none is picked (nothing is saved for them; the sentence stays a rejection).
 - Translate: removed "Log in to save your transcripts" under the transcript; the page is for logged-in users only.
+- Translate: the camera view is now portrait (9:16), the shape of the videos the model was trained on, and the model
+  reads exactly what it shows: each frame is cut to its centred 9:16 part and scaled to 360x640 before MediaPipe. The
+  camera is asked for 720p so that part stays sharp. Full screen shows the same portrait view, centred.
 
 ## 0.6.0 (2026-12-16)
 

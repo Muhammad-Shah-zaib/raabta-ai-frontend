@@ -11,6 +11,10 @@ export const FACE_MESH_POINTS = [61, 291, 0, 17, 13, 14, 33, 133, 159, 145, 263,
 
 export const TRANSLATE_SOCKET_PATH = '/translate/ws'
 
+// The model was trained on portrait 9:16 videos, so MediaPipe reads only the centred 9:16 part of the
+// camera (the part the camera box shows), scaled to this size: as many pixels as the old 640x360 frames.
+export const PORTRAIT_FRAME = { width: 360, height: 640 }
+
 // The subtitle on the camera hides this long after a sentence arrives, so it doesn't sit over someone waiting.
 export const SUBTITLE_SECONDS = 10
 

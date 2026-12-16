@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Raabta AI is the web frontend for live subtitles of Pakistani Sign Language. Stack: Vue 3 + TypeScript + Vite + Tailwind CSS 4 + Pinia + Vue Router. Features: auth, home, about, settings, translate (camera at 640x360, up to 30 fps → MediaPipe Holistic in a Web Worker, preloaded app-wide once logged in by `poseModelStore`: body, both hands and 20 face points → `/translate/ws` WebSocket → the backend's PSL model, which answers once per signed sentence with an Urdu sentence or a rejection; see `useTranslation`). The backend is `../raabta-ai-backend` (FastAPI); the frontend talks to it through `core/api/client.ts` with httpOnly auth cookies. The design spec is `../../DESIGN/DESIGN.md`, with mockups next to it.
+Raabta AI is the web frontend for live subtitles of Pakistani Sign Language. Stack: Vue 3 + TypeScript + Vite + Tailwind CSS 4 + Pinia + Vue Router. Features: auth, home, about, settings, translate (camera at 1280x720, up to 30 fps; the centred 9:16 part the portrait camera box shows, scaled to 360x640 → MediaPipe Holistic in a Web Worker, preloaded app-wide once logged in by `poseModelStore`: body, both hands and 20 face points → `/translate/ws` WebSocket → the backend's PSL model, which answers once per signed sentence with an Urdu sentence or a rejection; see `useTranslation`). The backend is `../raabta-ai-backend` (FastAPI); the frontend talks to it through `core/api/client.ts` with httpOnly auth cookies. The design spec is `../../DESIGN/DESIGN.md`, with mockups next to it.
 
 ## Commands
 
