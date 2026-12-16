@@ -106,6 +106,7 @@ onBeforeUnmount(() => {
           :caption-size="captionSize.size.value"
           :fullscreen="isFullscreen"
         >
+          <!-- The 9:16 strip in the middle of the stage, cropped like the frames the model reads (portraitCrop). -->
           <video
             v-if="stream"
             ref="video"
@@ -113,7 +114,7 @@ onBeforeUnmount(() => {
             autoplay
             muted
             playsinline
-            class="absolute inset-0 h-full w-full object-cover"
+            class="absolute left-1/2 top-1/2 aspect-[9/16] h-[min(100cqh,calc(100cqw*16/9))] -translate-1/2 object-cover"
             :class="{ '-scale-x-100': facingMode === 'user' }"
           ></video>
           <template v-if="isFullscreen" #controls>

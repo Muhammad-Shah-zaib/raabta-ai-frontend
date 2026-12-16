@@ -157,7 +157,7 @@ features/translate/
 ├── components/
 │   ├── TranslateIntro.vue           # title, subtitle, ModelStatus
 │   ├── ModelStatus.vue
-│   ├── CameraStage.vue              # dark portrait 9:16 video area (what the model reads); default slot = camera <video>
+│   ├── CameraStage.vue              # dark video area, the camera as a centred 9:16 strip (what the model reads); default slot = camera <video>
 │   │   ├── CameraPlaceholder.vue    #   shown until the camera is added
 │   │   ├── LiveBadge.vue            #   LIVE / PAUSED
 │   │   └── CaptionBar.vue           #   live subtitle bar
