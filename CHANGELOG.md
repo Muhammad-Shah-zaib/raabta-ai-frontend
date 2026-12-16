@@ -6,9 +6,10 @@ Raabta AI has one version for the whole app: the frontend and the backend always
 
 - New logo: a raised hand inside camera corners, above a subtitle line. It is the header and footer logo and the browser
   tab icon.
-- Icons for every place the site shows up: `favicon.ico` (16, 32 and 48 px) and a 96 px PNG for search engines, an
-  Apple touch icon, and Android home-screen icons in a new `site.webmanifest`. `/favicon.ico` used to return the page
-  itself.
+- Icons in every size the site needs, so it never looks blurry: `favicon.svg` and `favicon.ico` (16, 32 and 48 px);
+  PNGs at 16 (drawn pixel by pixel), 32, 48, 96, 144 and 192 px for tabs, bookmarks and search engines; Apple touch
+  icons at 120, 152, 167 and 180 px; and Android icons at 192, 384 and 512 px (plain and maskable) in a new
+  `site.webmanifest`. `/favicon.ico` used to return the page itself.
 - Shared links now show a preview card (WhatsApp, Facebook, LinkedIn, X): the logo, the name, "Live subtitles for
   Pakistani Sign Language" and an Urdu subtitle, from `og-image.png`. The page also has a description, a theme colour
   and the site's name for Google.

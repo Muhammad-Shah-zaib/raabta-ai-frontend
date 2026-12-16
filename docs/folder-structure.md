@@ -202,14 +202,17 @@ Icons and link previews, all linked from `index.html`:
 
 | File | Used by |
 | --- | --- |
-| `favicon.svg` | Browser tabs (modern browsers). The source for every icon below. |
+| `favicon.svg` | Browser tabs in modern browsers, at any size. The source for every icon below. |
 | `favicon.ico` (16, 32 and 48 px) | Older browsers, and anything that asks for `/favicon.ico`. |
-| `favicon-96x96.png` | Search engines (Google wants a multiple of 48 px). |
-| `apple-touch-icon.png` (180 px) | iPhone and iPad home screen. Square, as iOS rounds the corners. |
-| `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Android home screen, listed in `site.webmanifest`. The maskable one keeps the mark inside the safe zone. |
+| `favicon-16x16.png` | Tabs at 16 px. Drawn pixel by pixel (corners, a three-finger hand, the subtitle), as the full mark blurs at this size. |
+| `favicon-32x32.png` | Tabs on high-density screens. Thicker corners than the full mark. |
+| `favicon-48x48.png`, `favicon-96x96.png`, `favicon-144x144.png`, `favicon-192x192.png` | Bookmarks, shortcuts and search engines (Google wants a multiple of 48 px). |
+| `apple-touch-icon.png` (180 px), `apple-touch-icon-120x120.png`, `-152x152.png`, `-167x167.png` | iPhone and iPad home screens. Square, as iOS rounds the corners. |
+| `icon-192.png`, `icon-384.png`, `icon-512.png` | Android home screen, listed in `site.webmanifest`. |
+| `icon-maskable-192.png`, `-384.png`, `-512.png` | Android icons that the phone crops to its own shape. The mark sits inside the safe zone. |
 | `og-image.png` (1200 x 630) | The card shown when someone shares a link (WhatsApp, Facebook, LinkedIn, X). |
 
-The PNGs come from `favicon.svg` (for example `rsvg-convert -w 180 -h 180 favicon.svg -o apple-touch-icon.png`, without the tile's `rx` for the square ones). The tab title, description and link-preview tags in `index.html` are filled at build time from `APP_NAME`, `APP_TAGLINE`, `APP_DESCRIPTION` and `APP_URL` in `core/constants/app.ts`; the build fails if a `%APP_...%` placeholder has no value.
+The PNGs come from `favicon.svg` (for example `rsvg-convert -w 180 -h 180 favicon.svg -o apple-touch-icon.png`, without the tile's `rx` for the square ones), except the 16 px one. When the logo changes, export every size again. The tab title, description and link-preview tags in `index.html` are filled at build time from `APP_NAME`, `APP_TAGLINE`, `APP_DESCRIPTION` and `APP_URL` in `core/constants/app.ts`; the build fails if a `%APP_...%` placeholder has no value.
 
 The demo clip lives in `public/Videos/`:
 
