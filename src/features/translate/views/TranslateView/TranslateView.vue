@@ -11,6 +11,7 @@ import TranslateIntro from '../../components/TranslateIntro/TranslateIntro.vue'
 import { useCameraSession } from '../../composables/useCameraSession'
 import { useCaptionSize } from '../../composables/useCaptionSize'
 import { useTranslation } from '../../composables/useTranslation'
+import { SUBTITLE_SECONDS } from '../../constants/translation'
 import { useTranscriptStore } from '../../stores/transcriptStore'
 
 const store = useTranscriptStore()
@@ -31,6 +32,24 @@ const status = computed(() => {
   if (signState.value === 'processing') return { icon: 'mdi:dots-horizontal', text: 'Translating the sentence…', options: [] }
   return notice.value ? { icon: 'mdi:help-circle-outline', ...notice.value } : null
 })
+
+// Each new sentence shows for SUBTITLE_SECONDS, then the subtitle hides.
+const captionExpired = ref(false)
+let captionTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => store.current,
+  () => {
+    captionExpired.value = false
+    clearTimeout(captionTimer)
+    captionTimer = setTimeout(() => (captionExpired.value = true), SUBTITLE_SECONDS * 1000)
+  },
+)
+onBeforeUnmount(() => clearTimeout(captionTimer))
+
+/** The last sentence's subtitle: gone once the next sentence starts, or after SUBTITLE_SECONDS of waiting. */
+const caption = computed(() =>
+  signState.value === 'idle' && !captionExpired.value ? (store.current?.text ?? '') : '',
+)
 
 watch(isRunning, (running) => (running ? translation.start() : translation.stop()))
 
@@ -83,7 +102,7 @@ onBeforeUnmount(() => {
           :running="isRunning"
           :loading="isLoading"
           :fps="fps"
-          :caption="store.current?.text ?? ''"
+          :caption="caption"
           :caption-size="captionSize.size.value"
           :fullscreen="isFullscreen"
         >

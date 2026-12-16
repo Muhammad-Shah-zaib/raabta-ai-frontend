@@ -53,7 +53,11 @@ export function useTranslation() {
     try {
       const opened = await connectTranslationSocket({
         onSentence: handleSentence,
-        onState: (state) => (signState.value = state),
+        onState: (state) => {
+          signState.value = state
+          // A new sentence has started: the last one's possible matches no longer apply.
+          if (state === 'signing') notice.value = null
+        },
         onConnectedChange: (connected) => {
           log.info(connected ? 'connected' : 'disconnected')
           isConnected.value = connected

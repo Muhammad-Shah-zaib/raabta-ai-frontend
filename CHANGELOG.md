@@ -15,6 +15,9 @@ Raabta AI has one version for the whole app: the frontend and the backend always
   and the site's name for Google.
 - Home, How it works: the subtitle over the signing clip is now in Urdu (کیا تم بھوکے ہو؟), right to left, like the
   app's real subtitles.
+- Translate: the subtitle on the camera goes away as soon as the next sentence starts, and after 10 seconds with no new
+  sentence (it stays in the transcript). A rejected sentence's possible matches also clear when the next one starts.
+- Translate: removed "Log in to save your transcripts" under the transcript; the page is for logged-in users only.
 
 ## 0.6.0 (2026-12-16)
 

@@ -10,3 +10,6 @@ export const BODY_POINT_COUNT = 27
 export const FACE_MESH_POINTS = [61, 291, 0, 17, 13, 14, 33, 133, 159, 145, 263, 362, 386, 374, 70, 105, 107, 300, 334, 336]
 
 export const TRANSLATE_SOCKET_PATH = '/translate/ws'
+
+// The subtitle on the camera hides this long after a sentence arrives, so it doesn't sit over someone waiting.
+export const SUBTITLE_SECONDS = 10

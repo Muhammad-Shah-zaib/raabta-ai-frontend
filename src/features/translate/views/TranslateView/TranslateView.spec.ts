@@ -5,6 +5,7 @@ import { usePoseModelStore } from '../../stores/poseModelStore'
 import { useTranscriptStore } from '../../stores/transcriptStore'
 import { createPoseDetector, type PoseDetector } from '../../services/poseDetector'
 import { connectTranslationSocket, type SentenceResult } from '../../services/translationSocket'
+import { SUBTITLE_SECONDS } from '../../constants/translation'
 import TranslateView from './TranslateView.vue'
 
 vi.mock('../../services/poseDetector', () => ({
@@ -148,6 +149,61 @@ describe('TranslateView', () => {
     onState('idle')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+  })
+
+  it('clears the last subtitle and possible matches once the next sentence starts', async () => {
+    mockCamera()
+    const wrapper = mountView()
+    await startCamera(wrapper)
+    const { onSentence, onState } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
+
+    onSentence(sentence())
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-live]').text()).toBe('How are you?')
+
+    onState('signing')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-live]').exists()).toBe(false)
+    expect(useTranscriptStore().current?.text).toBe('How are you?')
+
+    const matches = [{ sentence_id: '30', text: 'میں بیمار ہوں' }]
+    onSentence(sentence({ status: 'rejected', text: null, possible_matches: matches }))
+    onState('idle')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-sign-status]').text()).toContain('It may be:')
+
+    // The next sentence starts and ends without an answer: the old options stay gone.
+    onState('signing')
+    onState('idle')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+  })
+
+  it('hides the subtitle after a while with no new sentence, but keeps it in the transcript', async () => {
+    mockCamera()
+    const wrapper = mountView()
+    await startCamera(wrapper)
+    const { onSentence } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      onSentence(sentence())
+      await wrapper.vm.$nextTick()
+      vi.advanceTimersByTime(SUBTITLE_SECONDS * 1000 - 1)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[aria-live]').text()).toBe('How are you?')
+
+      vi.advanceTimersByTime(1)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[aria-live]').exists()).toBe(false)
+      expect(useTranscriptStore().current?.text).toBe('How are you?')
+
+      // The next sentence shows for the full time again.
+      onSentence(sentence({ text: 'آپ کیسے ہیں؟' }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[aria-live]').text()).toBe('آپ کیسے ہیں؟')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps a rejected sentence out of the transcript and lists the possible matches', async () => {
