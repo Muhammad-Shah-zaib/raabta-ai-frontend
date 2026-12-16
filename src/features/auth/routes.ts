@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+// Log in and sign up: the router puts these under the split layout (form beside a showcase panel).
 export const authRoutes: RouteRecordRaw[] = [
   {
     path: 'login',
@@ -13,6 +14,10 @@ export const authRoutes: RouteRecordRaw[] = [
     meta: { guestOnly: true },
     component: () => import('./views/SignupView/SignupView.vue'),
   },
+]
+
+// Other account pages: the router puts these under the secondary layout.
+export const accountRoutes: RouteRecordRaw[] = [
   {
     // The link in the verification email points here.
     path: 'verify-email',

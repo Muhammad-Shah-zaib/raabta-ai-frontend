@@ -2,20 +2,34 @@
 
 import { APP_NAME } from '@/core/constants/app'
 
-export const TIPS = [
+// The three steps of the "How it works" scroll story. `status` is the chip on the phone.
+export const STORY_STEPS = [
   {
-    icon: 'mdi:account-box-outline',
-    title: 'Keep your upper body in frame',
-    text: `${APP_NAME} reads your hands, face and body together, so step back until all three are on screen.`,
+    status: 'Camera on',
+    title: 'You sign.',
+    text: 'Open your camera and sign a sentence in Pakistani Sign Language, on a phone or a laptop. Nothing to install.',
   },
   {
-    icon: 'mdi:white-balance-sunny',
-    title: 'Sign in good light',
-    text: 'Face a window or a lamp. Clear hands are easier to follow than hands in shadow.',
+    status: 'Processing',
+    title: 'We process it.',
+    text: `${APP_NAME} follows your signing and works out the sentence, in a moment.`,
   },
   {
-    icon: 'mdi:laptop',
-    title: 'Laptop or phone',
-    text: 'Any device with a camera and a modern browser. There is nothing to install.',
+    status: 'Subtitles',
+    title: 'You read it.',
+    text: 'The sentence appears as text, ready to read or save.',
   },
+]
+
+// The mission, filled in word by word as it scrolls past.
+export const MISSION_TEXT =
+  "A Deaf person in Pakistan shouldn't need an interpreter to be understood at a hospital, a bank or a classroom. So we built something anyone can open in a browser, with no special hardware and no appointment."
+
+// Where the mission panel's lit dots sit, one per certified interpreter in Pakistan (22, see
+// KEY_FIGURES). [x, y] in % of the panel; each is snapped onto the panel's dot grid. Listed in
+// the order they light up, scattered so no area fills first.
+export const INTERPRETER_DOTS: [number, number][] = [
+  [82, 12], [14, 64], [58, 88], [91, 46], [33, 22], [70, 58], [6, 34], [47, 6],
+  [88, 80], [24, 92], [64, 30], [40, 52], [95, 22], [10, 8], [76, 70], [52, 72],
+  [30, 40], [84, 94], [18, 78], [68, 4], [44, 96], [96, 62],
 ]

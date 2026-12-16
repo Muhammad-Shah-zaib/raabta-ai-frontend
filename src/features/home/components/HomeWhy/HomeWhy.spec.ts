@@ -1,6 +1,7 @@
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { KEY_FIGURES } from '@/core/constants/project'
+import { INTERPRETER_DOTS, MISSION_TEXT } from '../../constants/homeContent'
 import HomeWhy from './HomeWhy.vue'
 
 describe('HomeWhy', () => {
@@ -11,11 +12,17 @@ describe('HomeWhy', () => {
     expect(wrapper.find('h2').text()).toBe('Understood, without an interpreter.')
   })
 
-  it('shows every key figure', () => {
-    for (const figure of KEY_FIGURES) {
-      expect(wrapper.text()).toContain(figure.value)
-      expect(wrapper.text()).toContain(figure.label)
-    }
+  it('shows the mission one word per span, with the spaces kept', () => {
+    expect(wrapper.findAll('.mission-word')).toHaveLength(MISSION_TEXT.split(' ').length)
+    expect(wrapper.find('.mission-text').text().replace(/\s+/g, ' ')).toBe(MISSION_TEXT)
+  })
+
+  it('lights one dot per certified interpreter, and says so', () => {
+    const interpreters = KEY_FIGURES.find((figure) => figure.label.includes('interpreters'))!.value
+
+    expect(INTERPRETER_DOTS).toHaveLength(Number(interpreters))
+    expect(wrapper.findAll('.lit-dot.is-lit')).toHaveLength(INTERPRETER_DOTS.length)
+    expect(wrapper.text()).toContain(`${interpreters} lit dots: Pakistan's certified interpreters.`)
   })
 
   it('links to the About page', () => {

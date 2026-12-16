@@ -6,3 +6,14 @@ export const DEMO_VIDEO = {
   label: 'A man signing "Are you hungry?" in Pakistani Sign Language',
   caption: 'Are you hungry?',
 }
+
+// Five of the model's 65 sentences (MODEL/model_check/reports/sentence_bank.json, ids 1, 39,
+// 57, 18 and 6), shown in a loop on the log in and sign up panel: are you hungry, I don't like
+// this, my brother is younger than me, how are you, I am learning sign language.
+export const SAMPLE_SENTENCES = [
+  'کیا تم بھوکے ہو؟',
+  'مجھے یہ پسند نہیں.',
+  'میرا بھائی مجھ سے چھوٹا ہے',
+  'آپ کیسے ہیں؟',
+  'میں اشاروں کی زبان سیکھ رہا ہوں.',
+]

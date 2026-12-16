@@ -5,9 +5,8 @@ import HomeHero from './HomeHero.vue'
 describe('HomeHero', () => {
   const wrapper = mount(HomeHero, { global: { stubs: { RouterLink: RouterLinkStub } } })
 
-  it('has the headline', () => {
-    expect(wrapper.find('h1').text()).toContain('Sign it.')
-    expect(wrapper.find('h1').text()).toContain('Read it instantly.')
+  it('has the headline, one line per mask', () => {
+    expect(wrapper.findAll('h1 .hero-line').map((line) => line.text())).toEqual(['Sign it.', 'Read it instantly.'])
   })
 
   it('offers Start translating and a jump to the mission section', () => {
@@ -15,7 +14,7 @@ describe('HomeHero', () => {
     expect(wrapper.find('a[href="#why"]').exists()).toBe(true)
   })
 
-  it('includes the demo', () => {
-    expect(wrapper.find('video').exists()).toBe(true)
+  it('points down to how it works', () => {
+    expect(wrapper.find('a[href="#how"]').text()).toBe('See how it works')
   })
 })

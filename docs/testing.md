@@ -32,7 +32,7 @@ Moving or deleting a component takes its folder, and its test, with it.
 |---|---|---|
 | Composables, utils, stores | Vitest | `useLoginForm` rejects a malformed email |
 | Components | `mount` from test-utils | `LoginForm` emits `submit` with the credentials |
-| Layouts | `mount` with a slot | `SecondaryLayout` has no `nav` and shows the footer tagline |
+| Layouts | `mount` with a slot | `SecondaryLayout` has no `nav` and shows the footer tagline; `SplitLayout` hides its panel from screen readers |
 | Full flows (later) | Playwright, in `e2e/` | Log in and land on the translate page |
 
 Expectation: every component, composable and store gets a spec (enforced for components by `src/structure.spec.ts`).

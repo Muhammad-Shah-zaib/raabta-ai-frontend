@@ -10,8 +10,9 @@ describe('AboutView', () => {
     expect(wrapper.find('h1').text()).toBe(`The people behind ${APP_NAME}.`)
   })
 
-  it('is about the people: the team in the hero, then thanks', () => {
+  it('is about the people: the team in the hero, then why we built it, then thanks', () => {
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
+      '1 certified interpreter for every 450,000 deaf people.',
       'Acknowledgements',
       'See it for yourself.',
     ])

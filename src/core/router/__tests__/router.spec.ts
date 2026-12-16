@@ -1,6 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiRequest } from '@/core/api/client'
+import SecondaryLayout from '@/core/layouts/SecondaryLayout/SecondaryLayout.vue'
+import SplitLayout from '@/core/layouts/SplitLayout/SplitLayout.vue'
 import router from '../index'
 
 vi.mock('@/core/api/client', async (importOriginal) => ({
@@ -52,6 +54,14 @@ describe('router', () => {
     await router.push('/verify-email?token=abc')
 
     expect(router.currentRoute.value.name).toBe('verify-email')
+  })
+
+  it('puts log in and sign up in the split layout, and verify email in the secondary one', async () => {
+    const layoutOf = (path: string) => router.resolve(path).matched[0].components?.default
+
+    expect(layoutOf('/login')).toBe(SplitLayout)
+    expect(layoutOf('/signup')).toBe(SplitLayout)
+    expect(layoutOf('/verify-email')).toBe(SecondaryLayout)
   })
 
   it('falls back to the not-found page for unknown paths', async () => {

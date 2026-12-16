@@ -1,23 +1,8 @@
-// The three parts of the project, shown in the "Inside Raabta AI" section on the home page.
-export const PROJECT_PARTS = [
-  {
-    title: 'A PSL dataset',
-    text: 'Everyday sentences in Pakistani Sign Language, each annotated in Urdu.',
-  },
-  {
-    title: 'Our own model',
-    text: 'Trained on that dataset, it reads hand, face and body movement and turns continuous signing into a full sentence.',
-  },
-  {
-    title: 'This web app',
-    text: 'Open your camera, sign, and read live subtitles. Works on a laptop or phone, right in the browser.',
-  },
-]
-
-export const KEY_FIGURES = [
+export const KEY_FIGURES: { value: string; label: string; note?: string }[] = [
   { value: '10 million', label: 'deaf people in Pakistan' },
   { value: '250,000', label: 'use PSL every day' },
-  { value: '22', label: 'certified interpreters' },
+  // Only certified interpreters are counted: many more people interpret without a certificate.
+  { value: '22', label: 'certified interpreters', note: 'Many more people interpret without a certificate.' },
 ]
 
 export const AUDIENCES = [
