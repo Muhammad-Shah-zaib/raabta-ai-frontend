@@ -22,13 +22,14 @@ src/
 
 Globally shared pieces that do not belong to a specific feature.
 
-- **`core/components/`**: Reusable UI components (e.g., `AppLogo`, `PrimaryHeader`, `UserMenu`, `ConfirmDialog`, `SignVideo`, `PipelineSteps`, `BaseAccordion`, `AppToaster`, `BaseCheckbox`, `BaseDrawer`, `BaseButton`). `BaseButton` (`variant`, `size`, `type`) is a `.btn` that acts `APP_CONFIG.button.clickDelay` ms after the click so its ripple shows; use it where that matters. `BaseDrawer` (`open`, `title`, `@close`) slides in from the left; Escape, the backdrop and its close button close it, and focus stays inside while open. `BaseCheckbox` is a themed checkbox for `v-model`, with its label in the slot. `AppToaster` (mounted once in `App.vue`) shows toasts, placed and timed by `APP_CONFIG.toast` in `core/constants/config.ts` (app-wide settings live there): call `toast.success('...')` or `toast.error('...')` from `vue-sonner` anywhere. `BaseAccordion` takes `items` (`title`, `content`), opens one panel at a time and animates it open and closed.
+- **`core/components/`**: Reusable UI components (e.g., `AppLogo`, `PrimaryHeader`, `UserMenu`, `ConfirmDialog`, `SignVideo`, `PipelineSteps`, `BaseAccordion`, `AppToaster`, `BaseCheckbox`, `BaseDrawer`, `BaseButton`, `SubtitleTicker`). `SubtitleTicker` (`sentences`) shows sample sentences like live subtitles, word by word with three "processing" dots between them, and holds still with reduced motion. `BaseButton` (`variant`, `size`, `type`) is a `.btn` that acts `APP_CONFIG.button.clickDelay` ms after the click so its ripple shows; use it where that matters. `BaseDrawer` (`open`, `title`, `@close`) slides in from the left; Escape, the backdrop and its close button close it, and focus stays inside while open. `BaseCheckbox` is a themed checkbox for `v-model`, with its label in the slot. `AppToaster` (mounted once in `App.vue`) shows toasts, placed and timed by `APP_CONFIG.toast` in `core/constants/config.ts` (app-wide settings live there): call `toast.success('...')` or `toast.error('...')` from `vue-sonner` anywhere. `BaseAccordion` takes `items` (`title`, `content`), opens one panel at a time and animates it open and closed.
   - `ConfirmDialog`: modal yes/no prompt (`open`, `title`, `message`, `confirmLabel`, `pending`; emits `confirm` / `cancel`). Focus moves to Cancel and is kept inside; Escape and the backdrop cancel. Use it for anything destructive.
   - `UserMenu`: the logged-in user's button in the header; its dropdown shows the email, **Settings** (`/settings`) and Log out (arrow keys move between them); Log out asks for confirmation through `ConfirmDialog`.
 - **`core/layouts/`**: Layouts that wrap pages (see below).
+- **`core/composables/`** and **`core/directives/`**: scroll helpers shared by Home and About: `useInView` (true while an element is on screen) and `v-reveal` (fade up once on scroll; styles `.reveal` in `main.css`). Tests in `__tests__/`.
 - **`core/pages/`**: Global pages (e.g., `NotFound`).
 - **`core/router/`**: Router instance. Each feature exports its own routes and the router mounts them under the right layout. `guards.ts` holds `authGuard` (run before every navigation): it waits for the first session check, sends guests away from routes with `meta: { requiresAuth: true }` (translate) to `/login?redirect=<path>`, and sends logged-in users away from `meta: { guestOnly: true }` routes (login, signup) to `/translate`.
-- **`core/constants/`**: Global constants and config variables (e.g., `APP_NAME`, `APP_TAGLINE`, `FOOTER_LINKS` in `navigation.ts`, `DEMO_VIDEO` in `media.ts`, `PIPELINE_STEPS` in `pipeline.ts`).
+- **`core/constants/`**: Global constants and config variables (e.g., `APP_NAME`, `APP_TAGLINE`, `FOOTER_LINKS` in `navigation.ts`, `DEMO_VIDEO` and `SAMPLE_SENTENCES` in `media.ts`, `PIPELINE_STEPS` in `pipeline.ts`).
 - **`core/api/client.ts`**: `apiRequest()`, the fetch wrapper for the backend (`VITE_API_URL`). It sends the auth cookies (`credentials: 'include'`), refreshes once and retries on a 401, and throws `ApiError` with the backend's `code` and `message`.
 - **`core/utils/logger.ts`**: `createLogger(scope)`, the only way to log. Prints `[scope] ...` only when `VITE_ENABLE_LOGS=true`; use it instead of `console.*`.
 - **`core/utils/ripple.ts`**: `installRipple()`, called once in `main.ts`. Adds a click ripple to every `.btn` and `.btn-icon` (styles: `.ripple` in `main.css`), skipped for disabled buttons and reduced motion.
@@ -39,7 +40,8 @@ Globally shared pieces that do not belong to a specific feature.
 
 | Layout | Used by | Contents |
 |---|---|---|
-| `SecondaryLayout` | Account pages (log in, sign up, ...) | Wordmark-only header, centred content, slim green footer. No navigation. |
+| `SplitLayout` | Log in, sign up | Below `lg` it matches `SecondaryLayout`. A full-width header with the wordmark top left sits above both halves. From `lg` up the page takes the right half and a sticky green panel on the left plays the Urdu `SAMPLE_SENTENCES` through `SubtitleTicker` (decorative, `aria-hidden`); the slim footer is hidden there. |
+| `SecondaryLayout` | Other account pages (verify email) | Wordmark-only header, centred content, slim green footer. No navigation. |
 | `PrimaryLayout` | Content pages (home, translate, about) | `PrimaryHeader` and `PrimaryFooter` (green, links). |
 
 Navigation: the logo (header and footer) is the way home; there is no Home link. The header is three columns: logo, **Translate** centred (logged-in users only), then **Log in** (guests) or the `UserMenu` on the right. **About us** is only in the footer, next to Log in (guest) or Translate (logged in).
@@ -47,7 +49,8 @@ Navigation: the logo (header and footer) is the way home; there is no Home link.
 A layout renders its page through `<RouterView />` (or a slot). Features never import a layout themselves; the router assigns it by nesting the feature's routes:
 
 ```ts
-{ path: '/', component: SecondaryLayout, children: authRoutes }
+{ path: '/', component: SplitLayout, children: authRoutes }        // login, signup
+{ path: '/', component: SecondaryLayout, children: accountRoutes } // verify-email
 ```
 
 ### 3. `features/`
@@ -89,24 +92,28 @@ Sign-up needs `ALLOW_PUBLIC_SIGNUP=true` in the backend. After creating the acco
 ```
 features/home/
 ├── routes.ts                 # /home, nested under PrimaryLayout
-├── constants/homeContent.ts  # copy: tips, FAQs
+├── constants/homeContent.ts  # copy: story steps, mission text, lit-dot positions
 ├── views/HomeView.vue        # composes the sections below
 └── components/
-    ├── HomeHero.vue              # headline, paragraph, CTAs, then HomeDemo
-    ├── HomeDemo.vue              # compact portrait clip + "How it works" pipeline beside it
-    ├── HomeWhy.vue               # "Our mission": heading left, figure cards right
-    ├── HomeInside.vue            # "Inside Raabta AI": HandPoseIllustration + dataset, model, app, verified note
-    ├── HandPoseIllustration.vue  # the hand as connected points (used by HomeInside)
-    ├── HomeAudience.vue          # "Who it's for": three cards
-    ├── HomeTips.vue              # "Before you start": three tips with icons
-    └── HomeCta.vue               # "Ready to try it?" band
+    ├── HomeHero.vue          # large headline rising line by line, CTAs, "See how it works" cue
+    ├── HomeStory.vue         # #how: pinned phone with the clip, three steps (sign, processing, subtitle)
+    ├── HomeWhy.vue           # #why: mission text that fills in word by word as it scrolls
+    ├── HomeAudience.vue      # "Who it's for": three cards
+    └── HomeCta.vue           # "Ready to try it?" band that opens to full width
 ```
+
+Home page motion (home only, no animation library):
+
+- Only `transform`, `opacity` and `clip-path` animate, so it stays smooth on phones. `prefers-reduced-motion` turns it off (the global reset in `main.css`, plus each component's own check).
+- `v-reveal` (`core/directives/vReveal.ts`, fade up once on scroll with an optional stagger delay in ms) and the story steps use IntersectionObserver, as does `useInView` (`core/composables/useInView.ts`, true while an element is on screen). Without it, everything is simply shown.
+- The mission fill and the CTA band use CSS scroll-driven animations (`animation-timeline: view()`) inside `@supports`, so older browsers get the finished state.
+- `HomeStory`: on a phone the sticky stage fills the screen (phone plus the current step's text) and the step list below it is a set of invisible scroll spacers; from `lg` the phone is pinned on the left and the steps scroll past on the right. Pinned heights use `svh`, not `dvh`, so iOS does not jump while the address bar collapses.
 
 (File names in these trees omit each component's own folder: `HomeHero.vue` is `components/HomeHero/HomeHero.vue`, next to `HomeHero.spec.ts`.)
 
 #### Example: About
 
-The "About us" page (`/about`, under `PrimaryLayout`) is about the people behind Raabta AI; how the model works lives on Home (`HomeInside`). Each section is its own component, so a section can change without touching the others. Page copy lives in `constants/aboutContent.ts`.
+The "About us" page (`/about`, under `PrimaryLayout`) is about the people behind Raabta AI and why they built it: `AboutHero` (the team), `AboutFigures` ("The gap": 1 certified interpreter for every 450,000 deaf people, worked out from `KEY_FIGURES`, then the three figures counting up with `composables/useCountUp.ts`, and the verified-dataset note), `AboutThanks`, `AboutCta`; how it works for the user lives on Home (`HomeStory`). Each section is its own component, so a section can change without touching the others. Page copy lives in `constants/aboutContent.ts`.
 
 ```
 features/about/
@@ -178,7 +185,7 @@ features/translate/
 
 MediaPipe loads in the background as soon as someone is logged in, on any page: `main.ts` watches `sessionStore.isAuthenticated` and calls `poseModelStore.load()` (and `unload()` on logout). Start on `/translate` then only waits for a load still running. Frames reach the worker as `ImageBitmap`s (moved, not copied), and the next frame is only taken once the last one has its pose, so the fps shown is what MediaPipe keeps up with. `vite.config.ts` builds workers as ES modules (`worker.format: 'es'`), which is why the worker loads MediaPipe's module runtime (`forVisionTasks(url, true)`).
 
-`LoginView` (a feature view) is rendered inside `SecondaryLayout` (core). The view only composes components and talks to the router; form state and validation live in `useLoginForm`.
+`LoginView` (a feature view) is rendered inside `SplitLayout` (core). The view only composes components and talks to the router; form state and validation live in `useLoginForm`.
 
 ### Rules
 
@@ -197,7 +204,7 @@ Files in `public/` are served as-is from the site root (`public/Videos/x.mp4` �
 | `are-you-hungry-poster.jpg` | First-frame poster, shown before playback or when the user prefers reduced motion. |
 | `PXL_20260901_061002315.TS.mp4` | Original phone recording (HEVC, 10.9 MB). Not referenced by the app. Keep it out of `public/` if you do not want it in builds. |
 
-`core/components/SignVideo.vue` renders a clip (muted, looping, inline) and fills its nearest positioned parent. `fit="cover"` crops it to the box (biased to the lower middle so head and hands stay visible); the default `contain` letterboxes it. Because the clip is a portrait phone recording, the home page shows it in a compact 4:5 box (`HomeDemo`) with the "How it works" steps beside it, not in a wide banner. The Translate page does not use the clip: it shows the dashed camera placeholder until the live camera is added to `CameraStage`.
+`core/components/SignVideo.vue` renders a clip (muted, looping, inline) and fills its nearest positioned parent. `fit="cover"` crops it to the box (biased to the lower middle so head and hands stay visible); the default `contain` letterboxes it. Because the clip is a portrait phone recording, the home page shows it inside a pinned phone frame (`HomeStory`), not in a wide banner. It only plays while that section is near the screen. The Translate page does not use the clip: it shows the dashed camera placeholder until the live camera is added to `CameraStage`.
 
 To add or replace a clip, re-encode it to H.264 at a sensible size (the original HEVC does not play in every browser) and update `DEMO_VIDEO`.
 

@@ -11,38 +11,26 @@ describe('HomeView', () => {
     expect(wrapper.find('h1').text()).toContain('Read it instantly.')
   })
 
-  it('has a "Why we built it" link that targets the why section', () => {
-    const link = wrapper.find('a[href="#why"]')
-
-    expect(link.exists()).toBe(true)
-    expect(wrapper.find('#why').exists()).toBe(true)
+  it('has hero links to the how and why sections', () => {
+    expect(wrapper.find('a[href="#how"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="#why"]').exists()).toBe(true)
   })
 
-  it('plays the demo clip in the hero with its subtitle', () => {
-    expect(wrapper.find('video').attributes('src')).toBe(DEMO_VIDEO.src)
-    expect(wrapper.text()).toContain(DEMO_VIDEO.caption)
+  it('tells how it works with the demo clip, before the mission', () => {
+    expect(wrapper.find('#how ~ #why').exists()).toBe(true)
+    expect(wrapper.find('#how video').attributes('src')).toBe(DEMO_VIDEO.src)
   })
 
-  it('explains the pipeline beside the clip, without a LIVE label', () => {
-    expect(wrapper.text()).toContain('How it works')
-    for (const title of ['Camera', 'Model', 'Subtitles']) expect(wrapper.text()).toContain(title)
-    expect(wrapper.find('[aria-live]').text()).toBe(DEMO_VIDEO.caption)
+  it('no longer explains the model or the dataset internals', () => {
+    expect(wrapper.find('#inside').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Our own dataset, our own model.')
   })
 
-  it('states the mission, with the key figures and a link to About', () => {
-    expect(wrapper.find('#why h2').text()).toBe('Understood, without an interpreter.')
-    expect(wrapper.findAll('#why article p:first-child').slice(0, 3).map((p) => p.text())).toEqual(['10 million', '250,000', '22'])
+  it('leaves the key figures to About and the tips to Translate, and links to About', () => {
+    expect(wrapper.text()).not.toContain('1 certified interpreter for every')
     expect(wrapper.findAllComponents(RouterLinkStub).map((link) => link.props('to'))).toContain('/about')
-  })
-
-  it('explains what is inside Raabta AI after the mission', () => {
-    expect(wrapper.find('#why ~ #inside').exists()).toBe(true)
-    expect(wrapper.find('#inside h2').text()).toBe('Our own dataset, our own model.')
-  })
-
-  it('gives tips before you start', () => {
-    expect(wrapper.text()).toContain('Get the best results.')
-    expect(wrapper.find('#faq').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Get the best results.')
+    expect(wrapper.text()).not.toContain('Upper body in frame')
   })
 
   it('shows who it is for and ends with a call to try it', () => {

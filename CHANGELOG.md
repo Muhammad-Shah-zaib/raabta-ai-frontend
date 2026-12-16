@@ -2,6 +2,19 @@
 
 Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
 
+## 0.6.0 (2026-12-16)
+
+- Log in and sign up use a split screen on larger screens: the form on the right, and on the left a green panel that plays
+  five of the model's sentences as Urdu subtitles, word by word. A header with the Raabta AI logo sits on top. Phones keep
+  the single column with the welcome character.
+- Home, How it works: a phone stays on screen while you scroll through three steps (you sign, we process it, you read it).
+- Home, Our mission: a dark panel whose text fills in as you scroll; on tablets and laptops 22 dots beside it light up,
+  one for each certified interpreter in Pakistan.
+- Home: a larger headline that rises in line by line, sections that fade in as they come into view, and a closing band
+  that opens to full width. All motion is light (position and fade only) and is off with reduced motion.
+- About shows the gap: 1 certified interpreter for every 450,000 deaf people, with the three figures counting up.
+- Removed from Home: "Inside Raabta AI", the old demo block, the figures (now on About) and the tips.
+
 ## 0.5.0 (2026-12-16)
 
 - When the model is not sure, each sentence it may have been is a button on its own line. Picking one adds it to the
