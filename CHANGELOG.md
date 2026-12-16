@@ -13,6 +13,8 @@ Raabta AI has one version for the whole app: the frontend and the backend always
 - Shared links now show a preview card (WhatsApp, Facebook, LinkedIn, X): the logo, the name, "Live subtitles for
   Pakistani Sign Language" and an Urdu subtitle, from `og-image.png`. The page also has a description, a theme colour
   and the site's name for Google.
+- Home, How it works: the subtitle over the signing clip is now in Urdu (کیا تم بھوکے ہو؟), right to left, like the
+  app's real subtitles.
 
 ## 0.6.0 (2026-12-16)
 

@@ -4,7 +4,8 @@ export const DEMO_VIDEO = {
   src: '/Videos/are-you-hungry.mp4',
   poster: '/Videos/are-you-hungry-poster.jpg',
   label: 'A man signing "Are you hungry?" in Pakistani Sign Language',
-  caption: 'Are you hungry?',
+  // The subtitle shown over the clip, in Urdu like the app's real subtitles (sentence 1 of the bank).
+  caption: 'کیا تم بھوکے ہو؟',
 }
 
 // Five of the model's 65 sentences (MODEL/model_check/reports/sentence_bank.json, ids 1, 39,

@@ -21,6 +21,13 @@ describe('HomeStory', () => {
     expect(wrapper.find('.story-caption').text()).toBe(DEMO_VIDEO.caption)
   })
 
+  it('shows the subtitle in Urdu, right to left', () => {
+    const caption = wrapper.find('.story-caption')
+    expect(caption.attributes('dir')).toBe('rtl')
+    expect(caption.attributes('lang')).toBe('ur')
+    expect(caption.text()).toBe('کیا تم بھوکے ہو؟')
+  })
+
   it('starts on the first step', () => {
     expect(wrapper.find('.story-phone').attributes('data-step')).toBe('0')
     expect(wrapper.find('.story-chip').text()).toBe(STORY_STEPS[0].status)
