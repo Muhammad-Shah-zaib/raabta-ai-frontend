@@ -13,11 +13,12 @@ vi.mock('../../services/poseDetector', () => ({
 vi.mock('../../services/translationSocket', () => ({
   connectTranslationSocket: vi.fn(async ({ onConnectedChange }) => {
     onConnectedChange(true)
-    return { sendFrame: vi.fn(), close: () => onConnectedChange(false) }
+    return { sendFrame: vi.fn(), choose: vi.fn(), close: () => onConnectedChange(false) }
   }),
 }))
 
 const sentence = (overrides: Partial<SentenceResult> = {}): SentenceResult => ({
+  request_id: 'request-1',
   status: 'accepted',
   text: 'How are you?',
   sentence_id: '18',
@@ -160,7 +161,7 @@ describe('TranslateView', () => {
     await wrapper.vm.$nextTick()
     const notice = wrapper.find('[data-sign-status]')
     expect(notice.text()).toContain('Not sure what was signed. It may be:')
-    expect(notice.findAll('bdi').map((option) => option.text())).toEqual(['میں بیمار ہوں', 'آپ کیسے ہیں؟'])
+    expect(notice.findAll('button').map((option) => option.text())).toEqual(['میں بیمار ہوں', 'آپ کیسے ہیں؟'])
     expect(useTranscriptStore().current).toBeNull()
 
     onSentence(sentence({ status: 'rejected', text: null, rejection_reason: 'insufficient_input_quality' }))
@@ -172,6 +173,23 @@ describe('TranslateView', () => {
     expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
     expect(wrapper.find('[aria-live]').text()).toBe('میرا بھائی مجھ سے چھوٹا ہے')
     expect(wrapper.find('[aria-live]').attributes('dir')).toBe('auto')
+  })
+
+  it('adds a picked possible match to the transcript and tells the backend', async () => {
+    mockCamera()
+    const wrapper = mountView()
+    await startCamera(wrapper)
+    const { onSentence } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
+    const socket = await vi.mocked(connectTranslationSocket).mock.results.at(-1)!.value
+
+    const matches = [{ sentence_id: '30', text: 'میں بیمار ہوں' }, { sentence_id: '18', text: 'آپ کیسے ہیں؟' }]
+    onSentence(sentence({ request_id: 'unsure-1', status: 'rejected', text: null, possible_matches: matches }))
+    await wrapper.vm.$nextTick()
+    await wrapper.find('[data-sign-status]').findAll('button')[1]!.trigger('click')
+
+    expect(socket.choose).toHaveBeenCalledWith('unsure-1', '18')
+    expect(useTranscriptStore().current?.text).toBe('آپ کیسے ہیں؟')
+    expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
   })
 
   it('opens the camera on Start and releases it on Stop', async () => {

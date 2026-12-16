@@ -3,6 +3,7 @@ import { Icon } from '@iconify/vue'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import CameraControls from '../../components/CameraControls/CameraControls.vue'
 import CameraStage from '../../components/CameraStage/CameraStage.vue'
+import SignStatus from '../../components/SignStatus/SignStatus.vue'
 // Text size buttons are hidden for now; they may come back later.
 // import TextSizeControl from '../../components/TextSizeControl/TextSizeControl.vue'
 import TranscriptPanel from '../../components/TranscriptPanel/TranscriptPanel.vue'
@@ -107,6 +108,10 @@ onBeforeUnmount(() => {
               @fullscreen="fullscreen"
             />
           </template>
+          <!-- In full screen the page below is covered, so the status and possible matches move onto the stage. -->
+          <template v-if="isFullscreen && status" #notice>
+            <SignStatus v-bind="status" @choose="translation.choose" />
+          </template>
         </CameraStage>
 
         <p v-if="error" role="alert" class="flex items-center gap-2 text-small text-ink sm:text-body">
@@ -114,16 +119,7 @@ onBeforeUnmount(() => {
           {{ error }}
         </p>
 
-        <p v-if="status" role="status" data-sign-status class="flex items-center gap-2 text-small text-ink sm:text-body">
-          <Icon :icon="status.icon" width="20" height="20" class="shrink-0" />
-          <!-- Each Urdu option in its own bdi, or the browser reverses their order inside the English line. -->
-          <span>
-            {{ status.text }}
-            <template v-for="(option, index) in status.options" :key="option">
-              <bdi>{{ option }}</bdi><template v-if="index < status.options.length - 1"> / </template>
-            </template>
-          </span>
-        </p>
+        <SignStatus v-if="status && !isFullscreen" v-bind="status" class="text-ink" @choose="translation.choose" />
 
         <div class="flex flex-wrap items-center justify-between gap-4">
           <CameraControls

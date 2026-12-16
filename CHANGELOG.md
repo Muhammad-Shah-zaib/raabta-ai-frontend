@@ -2,6 +2,12 @@
 
 Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
 
+## 0.5.0 (2026-12-16)
+
+- When the model is not sure, each sentence it may have been is a button on its own line. Picking one adds it to the
+  transcript and sends it to the backend (`choose` on the socket), which saves it with the transcript.
+- In full screen the status line and these options now show on the video, at the top, instead of being hidden.
+
 ## 0.4.0 (2026-12-13)
 
 - MediaPipe runs in a Web Worker, off the main thread, so the page stays smooth while it reads poses.

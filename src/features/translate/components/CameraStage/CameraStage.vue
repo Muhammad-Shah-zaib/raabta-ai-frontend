@@ -17,7 +17,7 @@ defineProps<{
 
 <!--
   The video area. The default slot holds the camera <video>; the placeholder shows when it is empty.
-  The `controls` slot sits in the top-right corner (used in full screen).
+  The `controls` slot sits in the top-right corner and the `notice` slot under it, centred (both used in full screen).
 -->
 <template>
   <div
@@ -36,6 +36,9 @@ defineProps<{
     <LiveBadge :live="running" :fps="fps" class="absolute left-4 top-4" />
     <div v-if="$slots.controls" class="absolute right-4 top-4">
       <slot name="controls" />
+    </div>
+    <div v-if="$slots.notice" class="absolute inset-x-4 top-20 mx-auto max-w-xl rounded-card bg-caption-panel/90 p-4 text-white">
+      <slot name="notice" />
     </div>
     <CaptionBar :text="caption" :size="captionSize" class="absolute inset-x-0 bottom-0" />
   </div>

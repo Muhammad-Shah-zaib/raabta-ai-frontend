@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref } from 'vue'
 import { createLogger } from '@/core/utils/logger'
 import {
   connectTranslationSocket,
+  type PossibleMatch,
   type SentenceResult,
   type SignState,
   type TranslationSocket,
@@ -28,7 +29,9 @@ export function useTranslation() {
   /** What the backend is doing with the current sentence. */
   const signState = ref<SignState>('idle')
   /** Shown when the model could not read the last sentence, with the sentences it may have been. */
-  const notice = ref<{ text: string; options: string[] } | null>(null)
+  const notice = ref<{ text: string; options: PossibleMatch[] } | null>(null)
+  // The rejected sentence the options belong to, and when it arrived (its transcript time if one is chosen).
+  let unsure: { requestId: string; time: number } | null = null
 
   let running = false
   let socket: TranslationSocket | null = null
@@ -67,15 +70,25 @@ export function useTranslation() {
 
   function handleSentence(result: SentenceResult) {
     log.info('sentence', result)
+    const time = (performance.now() - startedAt) / 1000
     if (result.status === 'accepted' && result.text) {
       notice.value = null
-      store.addSentence(result.text, (performance.now() - startedAt) / 1000)
+      store.addSentence(result.text, time)
       return
     }
-    const options = result.possible_matches.map((match) => match.text)
+    const options = result.possible_matches
+    unsure = { requestId: result.request_id, time }
     notice.value = options.length
       ? { text: 'Not sure what was signed. It may be:', options }
       : { text: 'Could not read that sentence. Please sign it again.', options: [] }
+  }
+
+  /** The user picked one of the possible matches: it joins the transcript, here and on the backend. */
+  function choose(option: PossibleMatch) {
+    if (!unsure || !notice.value?.options.includes(option)) return
+    socket?.choose(unsure.requestId, option.sentence_id)
+    store.addSentence(option.text, unsure.time)
+    notice.value = null
   }
 
   function stop() {
@@ -100,5 +113,5 @@ export function useTranslation() {
   // MediaPipe stays loaded for the next visit; only the socket closes.
   onBeforeUnmount(stop)
 
-  return { isConnected, isLoading, error, signState, notice, prepare, start, stop, handleFrame }
+  return { isConnected, isLoading, error, signState, notice, prepare, start, stop, handleFrame, choose }
 }
