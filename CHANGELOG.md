@@ -2,6 +2,17 @@
 
 Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
 
+## 0.7.0 (2026-12-17)
+
+- New logo: a raised hand inside camera corners, above a subtitle line. It is the header and footer logo and the browser
+  tab icon.
+- Icons for every place the site shows up: `favicon.ico` (16, 32 and 48 px) and a 96 px PNG for search engines, an
+  Apple touch icon, and Android home-screen icons in a new `site.webmanifest`. `/favicon.ico` used to return the page
+  itself.
+- Shared links now show a preview card (WhatsApp, Facebook, LinkedIn, X): the logo, the name, "Live subtitles for
+  Pakistani Sign Language" and an Urdu subtitle, from `og-image.png`. The page also has a description, a theme colour
+  and the site's name for Google.
+
 ## 0.6.0 (2026-12-16)
 
 - Log in and sign up use a split screen on larger screens: the form on the right, and on the left a green panel that plays

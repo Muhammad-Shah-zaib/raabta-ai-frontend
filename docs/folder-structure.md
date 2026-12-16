@@ -15,7 +15,7 @@ src/
 
 ### 1. `assets/`
 
-- **`public/favicon.svg`**: the "i" mark (olive tile, cream "i", pale-olive dot). Used as the tab icon and drawn again in `core/components/AppLogoMark/AppLogoMark.vue` for the header and footer logo. Change both together.
+- **`public/favicon.svg`**: the camera-frame mark (olive tile, cream camera corners around a raised hand, a pale-olive subtitle line). Used as the tab icon and drawn again in `core/components/AppLogoMark/AppLogoMark.vue` for the header and footer logo. Change both together, then export the other icons in `public/` again (see Static media below).
 - **`assets/main.css`**: the single global stylesheet. It imports Tailwind and Roboto, defines the **Oat & Olive** design tokens (`@theme`), the typography utilities (`text-page-title`, `text-lead`, ...) and the shared component classes (`btn`, `field`, `field-error`, `card`, `link`). A `.field` with `aria-invalid="true"` gets a red (`danger`) border, and `field-error` is the red message under it. All styling must come from these tokens; see `DESIGN/DESIGN.md` at the repo root.
 
 ### 2. `core/`
@@ -196,7 +196,22 @@ MediaPipe loads in the background as soon as someone is logged in, on any page: 
 
 ## Static media (`public/`)
 
-Files in `public/` are served as-is from the site root (`public/Videos/x.mp4` → `/Videos/x.mp4`). The demo clip lives in `public/Videos/`:
+Files in `public/` are served as-is from the site root (`public/Videos/x.mp4` → `/Videos/x.mp4`).
+
+Icons and link previews, all linked from `index.html`:
+
+| File | Used by |
+| --- | --- |
+| `favicon.svg` | Browser tabs (modern browsers). The source for every icon below. |
+| `favicon.ico` (16, 32 and 48 px) | Older browsers, and anything that asks for `/favicon.ico`. |
+| `favicon-96x96.png` | Search engines (Google wants a multiple of 48 px). |
+| `apple-touch-icon.png` (180 px) | iPhone and iPad home screen. Square, as iOS rounds the corners. |
+| `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Android home screen, listed in `site.webmanifest`. The maskable one keeps the mark inside the safe zone. |
+| `og-image.png` (1200 x 630) | The card shown when someone shares a link (WhatsApp, Facebook, LinkedIn, X). |
+
+The PNGs come from `favicon.svg` (for example `rsvg-convert -w 180 -h 180 favicon.svg -o apple-touch-icon.png`, without the tile's `rx` for the square ones). The tab title, description and link-preview tags in `index.html` are filled at build time from `APP_NAME`, `APP_TAGLINE`, `APP_DESCRIPTION` and `APP_URL` in `core/constants/app.ts`; the build fails if a `%APP_...%` placeholder has no value.
+
+The demo clip lives in `public/Videos/`:
 
 | File | Purpose |
 |---|---|
