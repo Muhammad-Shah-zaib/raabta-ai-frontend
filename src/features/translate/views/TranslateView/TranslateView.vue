@@ -44,12 +44,14 @@ watch(
     captionTimer = setTimeout(() => (captionExpired.value = true), SUBTITLE_SECONDS * 1000)
   },
 )
+// A new sentence starting ends the last one's subtitle for good, whatever the model answers for the new one.
+watch(signState, (state) => {
+  if (state === 'signing') captionExpired.value = true
+})
 onBeforeUnmount(() => clearTimeout(captionTimer))
 
 /** The last sentence's subtitle: gone once the next sentence starts, or after SUBTITLE_SECONDS of waiting. */
-const caption = computed(() =>
-  signState.value === 'idle' && !captionExpired.value ? (store.current?.text ?? '') : '',
-)
+const caption = computed(() => (captionExpired.value ? '' : (store.current?.text ?? '')))
 
 watch(isRunning, (running) => (running ? translation.start() : translation.stop()))
 

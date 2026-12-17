@@ -171,12 +171,22 @@ describe('TranslateView', () => {
     onState('idle')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-sign-status]').text()).toContain('It may be:')
+    // The new sentence was not recognised: the old subtitle does not come back.
+    expect(wrapper.find('[aria-live]').exists()).toBe(false)
 
     // The next sentence starts and ends without an answer: the old options stay gone.
     onState('signing')
     onState('idle')
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+    expect(wrapper.find('[aria-live]').exists()).toBe(false)
+
+    // A recognised sentence shows again.
+    onState('signing')
+    onSentence(sentence({ text: 'آپ کیسے ہیں؟' }))
+    onState('idle')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[aria-live]').text()).toBe('آپ کیسے ہیں؟')
   })
 
   it('hides the possible matches after a while with no new sentence', async () => {
