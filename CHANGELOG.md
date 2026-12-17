@@ -2,6 +2,12 @@
 
 Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
 
+## 0.7.1 (2026-12-17)
+
+- Translate: the camera box is back to its usual size (4:3 on phones, 16:9 on larger screens) instead of a tall portrait
+  box that filled the page. The live video is a 9:16 strip in its middle, exactly what the model reads, and full screen
+  shows the same strip centred.
+
 ## 0.7.0 (2026-12-17)
 
 - New logo: a raised hand inside camera corners, above a subtitle line. It is the header and footer logo and the browser
