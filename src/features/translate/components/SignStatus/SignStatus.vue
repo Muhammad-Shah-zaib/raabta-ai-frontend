@@ -31,7 +31,7 @@ defineEmits<{ choose: [option: PossibleMatch]; dismiss: [] }>()
       <li>
         <button
           type="button"
-          class="min-h-11 cursor-pointer px-4 font-medium underline underline-offset-4 opacity-80 hover:opacity-100"
+          class="w-full cursor-pointer rounded-card border border-current/30 px-4 py-3 text-start font-medium hover:border-current"
           @click="$emit('dismiss')"
         >
           None of these
