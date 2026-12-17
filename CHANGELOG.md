@@ -1,6 +1,6 @@
 # Changelog
 
-Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
+The frontend and the server each have their own version, so one can change without the other. This file tracks the frontend: when it changes for a release, bump `version` in `package.json` and add an entry here. The whole app also has one version of its own; the release notes list it with the frontend and server versions it contains. Versions are for our records only and are not shown in the app.
 
 ## 0.7.1 (2026-12-17)
 
