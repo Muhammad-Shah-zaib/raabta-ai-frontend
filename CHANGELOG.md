@@ -1,6 +1,12 @@
 # Changelog
 
-Raabta AI has one version for the whole app: the frontend and the backend always share the same number. When either repo changes for a release, bump `version` in both `package.json` files to the same value and add an entry to both changelogs (a repo with no changes notes that). The version is for our records only and is not shown in the app.
+This is the frontend's own version; the backend keeps its own, and the release notes give the app version that combines both. The version is for our records only and is not shown in the app.
+
+## 0.7.2 (2026-12-18)
+
+- Translate: the possible matches end with a "None of these" button, full width like the matches. It closes the list
+  for good and saves nothing.
+- Translate: a new sentence starting ends the last subtitle for good, even when the model does not recognise the new one.
 
 ## 0.7.1 (2026-12-17)
 
