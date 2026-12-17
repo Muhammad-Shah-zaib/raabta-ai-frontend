@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
           </template>
           <!-- In full screen the page below is covered, so the status and possible matches move onto the stage. -->
           <template v-if="isFullscreen && status" #notice>
-            <SignStatus v-bind="status" @choose="translation.choose" />
+            <SignStatus v-bind="status" @choose="translation.choose" @dismiss="translation.dismiss" />
           </template>
         </CameraStage>
 
@@ -141,7 +141,13 @@ onBeforeUnmount(() => {
           {{ error }}
         </p>
 
-        <SignStatus v-if="status && !isFullscreen" v-bind="status" class="text-ink" @choose="translation.choose" />
+        <SignStatus
+          v-if="status && !isFullscreen"
+          v-bind="status"
+          class="text-ink"
+          @choose="translation.choose"
+          @dismiss="translation.dismiss"
+        />
 
         <div class="flex flex-wrap items-center justify-between gap-4">
           <CameraControls

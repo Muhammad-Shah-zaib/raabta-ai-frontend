@@ -3,12 +3,13 @@ import { Icon } from '@iconify/vue'
 import type { PossibleMatch } from '../../services/translationSocket'
 
 defineProps<{ icon: string; text: string; options: PossibleMatch[] }>()
-defineEmits<{ choose: [option: PossibleMatch] }>()
+defineEmits<{ choose: [option: PossibleMatch]; dismiss: [] }>()
 </script>
 
 <!--
   What is happening with the current sentence. When the model could not tell some sentences apart,
-  each is a button on its own line: picking one adds it to the transcript. Text colour comes from the parent.
+  each is a button on its own line: picking one adds it to the transcript, and "None of these" closes the list
+  without saving anything. Text colour comes from the parent.
 -->
 <template>
   <div data-sign-status class="flex flex-col gap-3 text-small sm:text-body">
@@ -25,6 +26,15 @@ defineEmits<{ choose: [option: PossibleMatch] }>()
           @click="$emit('choose', option)"
         >
           {{ option.text }}
+        </button>
+      </li>
+      <li>
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer px-4 font-medium underline underline-offset-4 opacity-80 hover:opacity-100"
+          @click="$emit('dismiss')"
+        >
+          None of these
         </button>
       </li>
     </ul>

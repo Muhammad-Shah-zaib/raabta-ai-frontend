@@ -103,6 +103,11 @@ export function useTranslation() {
     notice.value = null
   }
 
+  /** "None of these": the possible matches go away and nothing is saved, as if they timed out. */
+  function dismiss() {
+    notice.value = null
+  }
+
   function stop() {
     running = false
     signState.value = 'idle'
@@ -132,5 +137,5 @@ export function useTranslation() {
   // MediaPipe stays loaded for the next visit; only the socket closes.
   onBeforeUnmount(stop)
 
-  return { isConnected, isLoading, error, signState, notice, prepare, start, stop, handleFrame, choose }
+  return { isConnected, isLoading, error, signState, notice, prepare, start, stop, handleFrame, choose, dismiss }
 }

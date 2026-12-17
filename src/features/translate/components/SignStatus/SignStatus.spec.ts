@@ -12,11 +12,19 @@ describe('SignStatus', () => {
     const wrapper = mount(SignStatus, { props: { icon: 'mdi:help-circle-outline', text: 'It may be:', options } })
 
     const buttons = wrapper.findAll('button')
-    expect(buttons.map((button) => button.text())).toEqual(['میں بیمار ہوں', 'آپ کیسے ہیں؟'])
+    expect(buttons.map((button) => button.text())).toEqual(['میں بیمار ہوں', 'آپ کیسے ہیں؟', 'None of these'])
     expect(buttons[0]!.attributes('dir')).toBe('auto')
 
     await buttons[1]!.trigger('click')
     expect(wrapper.emitted('choose')).toEqual([[options[1]]])
+  })
+
+  it('emits dismiss for "None of these"', async () => {
+    const wrapper = mount(SignStatus, { props: { icon: 'mdi:help-circle-outline', text: 'It may be:', options } })
+
+    await wrapper.findAll('button').at(-1)!.trigger('click')
+    expect(wrapper.emitted('dismiss')).toEqual([[]])
+    expect(wrapper.emitted('choose')).toBeUndefined()
   })
 
   it('shows only the text when there is nothing to pick', () => {

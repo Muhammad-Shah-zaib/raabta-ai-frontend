@@ -189,6 +189,37 @@ describe('TranslateView', () => {
     expect(wrapper.find('[aria-live]').text()).toBe('آپ کیسے ہیں؟')
   })
 
+  it('closes the possible matches for good on "None of these", saving nothing', async () => {
+    mockCamera()
+    const wrapper = mountView()
+    await startCamera(wrapper)
+    const { onSentence, onState } = vi.mocked(connectTranslationSocket).mock.lastCall![0]
+    const socket = await vi.mocked(connectTranslationSocket).mock.results.at(-1)!.value
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const matches = [{ sentence_id: '30', text: 'میں بیمار ہوں' }, { sentence_id: '18', text: 'آپ کیسے ہیں؟' }]
+      onSentence(sentence({ request_id: 'unsure-1', status: 'rejected', text: null, possible_matches: matches }))
+      onState('idle')
+      await wrapper.vm.$nextTick()
+      const none = wrapper.find('[data-sign-status]').findAll('button').find((b) => b.text() === 'None of these')!
+      await none.trigger('click')
+      expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+
+      // Nothing brings them back: a sentence too short to answer, the old timer, full screen.
+      onState('signing')
+      onState('idle')
+      vi.advanceTimersByTime(NOTICE_SECONDS * 1000)
+      await wrapper.findAll('button').find((b) => b.attributes('aria-label') === 'Full screen')!.trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-sign-status]').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('میں بیمار ہوں')
+      expect(socket.choose).not.toHaveBeenCalled()
+      expect(useTranscriptStore().current).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('hides the possible matches after a while with no new sentence', async () => {
     mockCamera()
     const wrapper = mountView()
@@ -201,7 +232,7 @@ describe('TranslateView', () => {
       await wrapper.vm.$nextTick()
       vi.advanceTimersByTime(NOTICE_SECONDS * 1000 - 1)
       await wrapper.vm.$nextTick()
-      expect(wrapper.find('[data-sign-status]').findAll('button')).toHaveLength(1)
+      expect(wrapper.find('[data-sign-status]').findAll('button')).toHaveLength(2)
 
       vi.advanceTimersByTime(1)
       await wrapper.vm.$nextTick()
@@ -257,7 +288,7 @@ describe('TranslateView', () => {
     await wrapper.vm.$nextTick()
     const notice = wrapper.find('[data-sign-status]')
     expect(notice.text()).toContain('Not sure what was signed. It may be:')
-    expect(notice.findAll('button').map((option) => option.text())).toEqual(['میں بیمار ہوں', 'آپ کیسے ہیں؟'])
+    expect(notice.findAll('button').map((option) => option.text())).toEqual(['میں بیمار ہوں', 'آپ کیسے ہیں؟', 'None of these'])
     expect(useTranscriptStore().current).toBeNull()
 
     onSentence(sentence({ status: 'rejected', text: null, rejection_reason: 'insufficient_input_quality' }))
